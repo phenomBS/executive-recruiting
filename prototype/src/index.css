@@ -174,7 +174,7 @@
    Inactive tabs are shaded and bordered, the active tab is white and joins the frame, and the header row stays white.
    These rules are unlayered so they sit above the kit without editing it. */
 :root [role="tablist"].phx-folder-tabs {
-  gap: var(--spacing-sm);
+  gap: 0;
   align-items: flex-end;
   border-bottom: 0;
   overflow-x: auto;
@@ -190,6 +190,10 @@
   border-radius: var(--borderRadius-md) var(--borderRadius-md) 0 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
+}
+/* Tabs touch: neighbours share one 1px border instead of doubling it. */
+:root [role="tablist"].phx-folder-tabs [role="tab"] + [role="tab"] {
+  margin-left: -1px;
 }
 :root [role="tablist"].phx-folder-tabs [role="tab"]:hover:not([aria-selected="true"]) {
   background: var(--bg-default);

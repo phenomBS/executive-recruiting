@@ -342,65 +342,52 @@ export function SummaryTab({ candidate, onNavigateToEvaluations }: SummaryTabPro
         </Accordion.Item>
 
         {/* Interview Feedback Row */}
-        <Accordion.Item value="feedback" className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <Accordion.Header className="flex">
-            <Accordion.Trigger className="flex flex-1 items-center justify-between p-5 text-left group">
-              <div className="flex items-center gap-4">
-                <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0 bg-amber-50 rounded-2xl border border-amber-200">
-                  <Star className="w-7 h-7 text-amber-500 fill-amber-400 stroke-amber-600" />
-                  <span className="absolute -bottom-1 -right-1 text-[10px] font-black bg-amber-600 text-white px-1.5 py-0.2 rounded-full shadow-xs">
-                    {avgRating}
-                  </span>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900 block text-base">
-                      Interview Feedback & Evaluations
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                      {totalFeedbackCount} Giver{totalFeedbackCount !== 1 ? 's' : ''}
+        <Accordion.Item value="feedback" className="bg-(--bg-default) rounded-xl border border-(--border-light) overflow-hidden">
+          <Accordion.Header className="flex m-0!">
+            <Accordion.Trigger className="flex flex-1 items-center justify-between gap-4 p-5 text-left group">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex items-center justify-center w-10 h-10 shrink-0 rounded-lg bg-(--bg-neutral-soft) border border-(--border-light)">
+                  <Star className="w-5 h-5 text-(--icon-default)" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-(--text-strong) text-base">Interview feedback &amp; evaluations</span>
+                    <span className="phx-tag" data-tone="informational">
+                      {totalFeedbackCount} giver{totalFeedbackCount !== 1 ? 's' : ''}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[13px] text-slate-500 font-medium mt-0.5">
-                    <span>Average 10-Star Rating: <strong className="text-slate-800">{avgRating} / 10</strong></span>
-                    <span>•</span>
-                    <span className="text-emerald-700 font-semibold">Consensus Recommend to Hire</span>
-                  </div>
+                  <p className="text-sm text-(--text-default) m-0 mt-0.5">
+                    Average rating <strong className="font-semibold text-(--text-strong)">{avgRating} / 10</strong>
+                    <span aria-hidden="true"> · </span>
+                    Consensus: recommend to hire
+                  </p>
                 </div>
               </div>
-              <ChevronDown className="w-5 h-5 text-slate-400 group-data-[state=open]:rotate-180 transition-transform" />
+              <ChevronDown className="w-5 h-5 shrink-0 text-(--icon-default) group-data-[state=open]:rotate-180 transition-transform" aria-hidden="true" />
             </Accordion.Trigger>
           </Accordion.Header>
           <Accordion.Content className="px-5 pb-5 pt-0 overflow-hidden text-sm data-[state=closed]:animate-slideUp data-[state=open]:animate-slideDown">
             <div className="pt-2">
-              
+
               {/* Actions & Overview Banner */}
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div className="bg-(--bg-neutral-soft) rounded-lg p-4 border border-(--border-light) flex flex-col items-start gap-3 mb-5">
                 <div>
-                  <h5 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-1">
-                    Multi-Stakeholder Feedback Consensus
+                  <h5 className="text-sm font-semibold text-(--text-strong) m-0! mb-1">
+                    Multi-stakeholder feedback consensus
                   </h5>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-sm text-(--text-default) m-0">
                     Structured qualitative assessments, 10-star scores, and signals attributed to individual committee members.
                   </p>
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setIsFeedbackModalOpen(true)}
-                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Submit Feedback
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => setIsFeedbackModalOpen(true)} className="phx-btn" data-variant="secondary" data-size="sm">
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Submit feedback
                   </button>
                   {onNavigateToEvaluations && (
-                    <button
-                      type="button"
-                      onClick={onNavigateToEvaluations}
-                      className="px-3.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                      View All Evaluations
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                    <button type="button" onClick={onNavigateToEvaluations} className="phx-btn" data-variant="tertiary" data-size="sm">
+                      View all evaluations
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -409,56 +396,50 @@ export function SummaryTab({ candidate, onNavigateToEvaluations }: SummaryTabPro
               {/* Specific Feedback Giver Cards */}
               <div className="space-y-4">
                 {feedbackList.map(item => (
-                  <div
-                    key={item.id}
-                    className="bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors shadow-2xs"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div key={item.id} className="bg-(--bg-default) rounded-lg border border-(--border-light) p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-(--border-light)">
                       <div className="flex items-center gap-3">
                         <img
                           src={item.giver.avatarUrl}
                           alt={item.giver.name}
-                          className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                          className="w-10 h-10 rounded-full object-cover border border-(--border-light) shrink-0"
                         />
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-bold text-slate-900">{item.giver.name}</h4>
-                            <span className="text-[10px] text-slate-500 font-medium">({item.giver.department})</span>
+                            <h4 className="text-sm font-semibold text-(--text-strong) m-0!">{item.giver.name}</h4>
+                            <span className="text-sm text-(--text-default)">({item.giver.department})</span>
                           </div>
-                          <div className="text-[11px] text-slate-600">{item.giver.title}</div>
+                          <div className="text-sm text-(--text-default)">{item.giver.title}</div>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
                         {/* 10-Star Rating */}
-                        <div className="flex items-center gap-1.5 bg-amber-50/70 border border-amber-200 px-2.5 py-1 rounded-lg">
-                          <div className="flex items-center gap-0.5">
+                        <div className="flex items-center gap-2" role="img" aria-label={`Rating ${item.rating} out of 10`}>
+                          <div className="flex items-center gap-0.5" aria-hidden="true">
                             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(s => (
                               <Star
                                 key={s}
-                                className={`w-3 h-3 ${
-                                  s <= item.rating
-                                    ? 'text-amber-500 fill-amber-400'
-                                    : 'text-slate-200 fill-transparent'
-                                }`}
+                                className="w-3.5 h-3.5"
+                                style={s <= item.rating
+                                  ? { color: 'var(--color-primary-400)', fill: 'var(--color-primary-400)' }
+                                  : { color: 'var(--border-light)', fill: 'transparent' }}
                               />
                             ))}
                           </div>
-                          <span className="text-xs font-bold text-amber-950 ml-0.5">
-                            {item.rating}/10
-                          </span>
+                          <span className="text-sm font-semibold text-(--text-strong)">{item.rating}/10</span>
                         </div>
 
                         {/* Recommendation badge */}
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {item.recommendation === 'strong_hire' ? 'Strong Yes' : item.recommendation === 'hire' ? 'Yes' : 'Neutral'}
+                        <span className="phx-tag" data-tone="highlighted">
+                          {item.recommendation === 'strong_hire' ? 'Strong yes' : item.recommendation === 'hire' ? 'Yes' : 'Neutral'}
                         </span>
                       </div>
                     </div>
 
                     {/* Interview Stage & Date */}
-                    <div className="py-2 text-[11px] text-slate-500 flex items-center justify-between">
-                      <span className="font-medium text-slate-700">{item.stage}</span>
+                    <div className="py-2 text-sm text-(--text-default) flex items-center justify-between">
+                      <span className="font-medium text-(--text-strong)">{item.stage}</span>
                       <span>{item.date}</span>
                     </div>
 
@@ -468,14 +449,7 @@ export function SummaryTab({ candidate, onNavigateToEvaluations }: SummaryTabPro
                         {item.quickTags.map((tag, tIdx) => {
                           const isNegative = tag.startsWith('-') || tag.startsWith('~');
                           return (
-                            <span
-                              key={tIdx}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
-                                isNegative
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                  : 'bg-blue-50 text-blue-700 border-blue-200'
-                              }`}
-                            >
+                            <span key={tIdx} className="phx-tag" data-tone={isNegative ? 'informational' : 'classification'}>
                               {tag}
                             </span>
                           );
@@ -484,7 +458,7 @@ export function SummaryTab({ candidate, onNavigateToEvaluations }: SummaryTabPro
                     )}
 
                     {/* Summary Notes Quote */}
-                    <p className="text-xs text-slate-700 leading-relaxed bg-slate-50/70 p-3 rounded-lg border border-slate-100 italic">
+                    <p className="text-sm text-(--text-default) leading-relaxed bg-(--bg-neutral-soft) p-3 rounded-lg border border-(--border-light) m-0">
                       "{item.summaryNotes}"
                     </p>
                   </div>
@@ -494,12 +468,8 @@ export function SummaryTab({ candidate, onNavigateToEvaluations }: SummaryTabPro
               {/* Footer link to switch to Evaluations tab */}
               {onNavigateToEvaluations && (
                 <div className="mt-4 text-center">
-                  <button
-                    type="button"
-                    onClick={onNavigateToEvaluations}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    View detailed competency breakdowns & candidate quotes in Evaluations tab &rarr;
+                  <button type="button" onClick={onNavigateToEvaluations} className="phx-btn" data-variant="tertiary" data-size="sm">
+                    View detailed competency breakdowns &amp; candidate quotes in Evaluations tab &rarr;
                   </button>
                 </div>
               )}
