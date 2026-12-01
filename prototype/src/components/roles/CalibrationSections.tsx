@@ -79,7 +79,7 @@ function dialColor(f: number): string {
   return 'rgb(239, 35, 60)';
 }
 
-const cardClass = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden';
+const cardClass = 'bg-(--bg-default) rounded-2xl border border-(--border-light) overflow-hidden';
 
 export interface SectionProps {
   data: SearchIntelligenceData;
@@ -113,17 +113,17 @@ function SectionShell({
 }) {
   return (
     <section aria-labelledby={`cal-section-${step}`} className={cardClass}>
-      <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+      <div className="p-6 border-b border-(--border-light) flex flex-col md:flex-row md:items-center justify-between gap-4 bg-(--bg-default)">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-(--bg-brand-secondary-subtle) text-(--color-secondary-200) flex items-center justify-center shrink-0 border border-(--color-secondary-50)">
+          <div className="w-10 h-10 rounded-lg bg-(--bg-neutral-soft) text-(--icon-default) flex items-center justify-center shrink-0 border border-(--border-light)">
             <Icon className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-(--color-secondary-200)">
+            <div className="text-sm text-(--text-default)">
               Section {step} · {kicker}
             </div>
-            <h3 id={`cal-section-${step}`} className="text-base font-bold text-slate-900">{title}</h3>
-            <p className="text-xs text-slate-500 mt-0.5 max-w-3xl">{subtitle}</p>
+            <h3 id={`cal-section-${step}`} className="text-lg font-semibold text-(--text-strong) m-0!">{title}</h3>
+            <p className="text-sm text-(--text-default) mt-0.5 max-w-3xl m-0">{subtitle}</p>
           </div>
         </div>
         {right}
@@ -133,7 +133,7 @@ function SectionShell({
   );
 }
 
-const eyebrow = 'text-xs font-bold uppercase tracking-wider text-slate-500';
+const eyebrow = 'text-sm font-semibold text-(--text-strong)';
 
 /* ------------------------------------------------------------------ */
 /* Section 1: Executive Scorecard                                       */
@@ -212,19 +212,19 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
     >
       <div className="p-6 grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6">
         {/* Dial */}
-        <div className="rounded-2xl border p-5 flex flex-col items-center text-center" style={{ background: t.soft, borderColor: t.border }}>
+        <div className="rounded-2xl border p-5 flex flex-col items-center text-center" style={{ background: 'var(--bg-default)', borderColor: 'var(--border-light)' }}>
           <div className={eyebrow}>Hiring Difficulty Dial</div>
           <DifficultyDial score={result.score} label={result.label} tone={result.tone} />
-          <div className="mt-1 px-3 py-1 rounded-full text-xs font-bold border bg-white" style={{ color: t.color, borderColor: t.border }} aria-live="polite">
+          <div className="mt-1 px-3 py-1 rounded-full text-xs font-semibold border bg-(--bg-default)" style={{ color: t.color, borderColor: t.border }} aria-live="polite">
             {result.label}
           </div>
           {Math.abs(delta) >= 0.1 && (
-            <p className="text-[11px] text-slate-600 mt-2">
+            <p className="text-xs text-(--text-default) mt-2">
               {delta > 0 ? `${delta.toFixed(1)} easier` : `${Math.abs(delta).toFixed(1)} harder`} than the intake baseline of {baselineResult.score.toFixed(1)}
             </p>
           )}
           {result.surcharge && (
-            <p className="text-[11px] mt-2 rounded-lg bg-white/70 border px-2 py-1.5 text-left" style={{ borderColor: t.border, color: t.color }}>
+            <p className="text-xs mt-2 rounded-lg bg-(--bg-default) border px-2 py-1.5 text-left" style={{ borderColor: t.border, color: t.color }}>
               +{result.surcharge.points} pts: {result.surcharge.reason}
             </p>
           )}
@@ -246,13 +246,13 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
             </button>
           </div>
           {appliedPath && (
-            <div className="mt-3 w-full text-left rounded-xl bg-white border border-slate-200 p-3" aria-live="polite">
+            <div className="mt-3 w-full text-left rounded-xl bg-(--bg-default) border border-(--border-light) p-3" aria-live="polite">
               {appliedPath.length === 0 ? (
-                <p className="text-[11px] text-slate-600">Requirements are already as open as they reasonably get.</p>
+                <p className="text-xs text-(--text-default)">Requirements are already as open as they reasonably get.</p>
               ) : (
                 <>
-                  <div className="text-[11px] font-bold text-slate-800 mb-1.5">Recommended changes applied</div>
-                  <ol className="list-decimal ml-4 space-y-1 text-[11px] text-slate-600">
+                  <div className="text-xs font-semibold text-(--text-strong) mb-1.5">Recommended changes applied</div>
+                  <ol className="list-decimal ml-4 space-y-1 text-xs text-(--text-default)">
                     {appliedPath.map(s => (
                       <li key={s.id}>{s.label}</li>
                     ))}
@@ -269,12 +269,11 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
             {model.kpis.map(k => {
               const c = KPI_TONE[k.tone];
               return (
-                <div key={k.id} className="rounded-xl border border-slate-200 p-4 flex flex-col relative overflow-hidden" data-kpi={k.id}>
-                  <span className="absolute inset-x-0 top-0 h-1" style={{ background: c.color }} aria-hidden="true" />
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{k.label}</div>
-                  <div className="text-3xl font-black text-slate-900 mt-2 tabular-nums leading-none">{k.value}</div>
-                  {k.unit && <div className="text-xs font-bold mt-1.5" style={{ color: c.color }}>{k.unit}</div>}
-                  <div className="text-[11px] text-slate-500 mt-2 leading-snug">{k.sub}</div>
+                <div key={k.id} className="rounded-xl border border-(--border-light) p-4 flex flex-col relative overflow-hidden" data-kpi={k.id}>
+                                    <div className="text-xs font-semibold text-(--text-default)">{k.label}</div>
+                  <div className="text-3xl font-semibold text-(--text-strong) mt-2 tabular-nums leading-none">{k.value}</div>
+                  {k.unit && <div className="text-xs font-semibold mt-1.5" style={{ color: c.color }}>{k.unit}</div>}
+                  <div className="text-xs text-(--text-default) mt-2 leading-snug">{k.sub}</div>
                 </div>
               );
             })}
@@ -284,21 +283,21 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
             <div className={cn(eyebrow, 'mb-2')}>What is driving the score</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {result.pillars.map(p => (
-                <div key={p.id} className="rounded-xl border border-slate-200 p-3.5">
+                <div key={p.id} className="rounded-xl border border-(--border-light) p-3.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-slate-900">{p.label}</span>
-                    <span className="text-xs font-bold tabular-nums" style={{ color: dialColor((p.sub - 1) / 9) }}>{p.sub.toFixed(1)}</span>
+                    <span className="text-xs font-semibold text-(--text-strong)">{p.label}</span>
+                    <span className="text-xs font-semibold tabular-nums" style={{ color: dialColor((p.sub - 1) / 9) }}>{p.sub.toFixed(1)}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 mt-2 overflow-hidden" aria-hidden="true">
+                  <div className="h-1.5 rounded-full bg-(--bg-neutral-soft) mt-2 overflow-hidden" aria-hidden="true">
                     <div className="h-full rounded-full transition-all" style={{ width: `${p.sub * 10}%`, background: dialColor((p.sub - 1) / 9) }} />
                   </div>
-                  <p className="text-[11px] text-slate-600 mt-2 leading-snug">{p.detail}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Weight {p.weight}% · {p.sources}</p>
+                  <p className="text-xs text-(--text-default) mt-2 leading-snug">{p.detail}</p>
+                  <p className="text-xs text-(--text-subtle) mt-1">Weight {p.weight}% · {p.sources}</p>
                 </div>
               ))}
             </div>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-(--text-subtle)">
             Competitor demand compares {competition.activePostings} open searches to a market average of 10. Search duration scales peer posting time ({competition.avgDaysOpen} days) by difficulty.
           </p>
         </div>
@@ -395,7 +394,7 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
     >
       <div className="grid grid-cols-1 xl:grid-cols-[420px_minmax(0,1fr)]">
         {/* Requirements */}
-        <div className="p-6 space-y-3 border-b xl:border-b-0 xl:border-r border-slate-100">
+        <div className="p-6 space-y-3 border-b xl:border-b-0 xl:border-r border-(--border-light)">
           <div className={eyebrow}>Hiring manager requirements</div>
 
           {data.talentPool.interactiveFilters.map(f => {
@@ -405,16 +404,16 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
                 key={f.id}
                 className={cn(
                   'flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition-colors',
-                  checked ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-slate-200 hover:border-slate-300 bg-white'
+                  checked ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-(--border-light) hover:border-(--border-light) bg-(--bg-default)'
                 )}
               >
                 <input type="checkbox" checked={checked} onChange={() => toggleFilter(f.id)} className="mt-0.5 w-4 h-4 accent-(--color-secondary-200)" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900">{f.label}</span>
+                    <span className="text-xs font-semibold text-(--text-strong)">{f.label}</span>
                     <DropChip pct={Math.abs(f.impactPercent)} active={checked} />
                   </span>
-                  <span className="block text-[11px] text-slate-500 mt-0.5">{f.description}</span>
+                  <span className="block text-xs text-(--text-default) mt-0.5">{f.description}</span>
                 </span>
               </label>
             );
@@ -424,17 +423,17 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
           <div
             className={cn(
               'rounded-xl border p-3 transition-colors',
-              onSiteOn ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-slate-200 bg-white'
+              onSiteOn ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-(--border-light) bg-(--bg-default)'
             )}
           >
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input type="checkbox" checked={onSiteOn} onChange={toggleOnSite} className="mt-0.5 w-4 h-4 accent-(--color-secondary-200)" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-900">On-Site Radius: {shortMetro(scenario.locationMetro)}</span>
+                  <span className="text-xs font-semibold text-(--text-strong)">On-Site Radius: {shortMetro(scenario.locationMetro)}</span>
                   <DropChip pct={radiusDrop} active={onSiteOn} />
                 </span>
-                <span className="block text-[11px] text-slate-500 mt-0.5">
+                <span className="block text-xs text-(--text-default) mt-0.5">
                   Requires candidates to work from the {shortMetro(scenario.locationMetro)} office, which only {data.geography.topHubs.find(h => h.metro === scenario.locationMetro)?.percentage ?? SECONDARY_MARKET_DENSITY}% of the talent calls home.
                 </span>
               </span>
@@ -442,7 +441,7 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
             {onSiteOn && (
               <div className="mt-3 pl-6 space-y-2.5">
                 <div role="radiogroup" aria-label="On-site days per week" className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] text-slate-500 mr-1">Days on-site</span>
+                  <span className="text-xs text-(--text-default) mr-1">Days on-site</span>
                   {[1, 2, 3, 4, 5].map(d => (
                     <button
                       key={d}
@@ -451,15 +450,15 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
                       aria-checked={scenario.onsiteDays === d}
                       onClick={() => setScenario(s => ({ ...s, onsiteDays: d }))}
                       className={cn(
-                        'w-8 h-8 rounded-lg border text-xs font-bold cursor-pointer',
-                        scenario.onsiteDays === d ? 'bg-(--color-secondary-200) text-white border-(--color-secondary-200)' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                        'w-8 h-8 rounded-lg border text-xs font-semibold cursor-pointer',
+                        scenario.onsiteDays === d ? 'bg-(--color-secondary-200) text-white border-(--color-secondary-200)' : 'bg-(--bg-default) text-(--text-default) border-(--border-light) hover:border-(--border-default)'
                       )}
                     >
                       {d}
                     </button>
                   ))}
                 </div>
-                <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-(--text-default) cursor-pointer">
                   <input
                     type="checkbox"
                     role="switch"
@@ -504,7 +503,7 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="sc-years" className={eyebrow}>Minimum years in a comparable seat</label>
-                  <span className="text-sm font-bold text-slate-900">{scenario.minYears} yrs</span>
+                  <span className="text-sm font-semibold text-(--text-strong)">{scenario.minYears} yrs</span>
                 </div>
                 <input
                   id="sc-years"
@@ -523,7 +522,7 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
                   id="sc-location"
                   value={scenario.locationMetro}
                   onChange={e => setScenario(s => ({ ...s, locationMetro: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white text-slate-800"
+                  className="w-full px-3 py-2 rounded-lg border border-(--border-light) text-sm bg-(--bg-default) text-(--text-strong)"
                 >
                   {locations.map(l => (
                     <option key={l.id} value={l.id}>{l.label}</option>
@@ -546,15 +545,15 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
                 return (
                   <li key={`${step.label}-${i}`}>
                     <div className="flex items-baseline justify-between gap-3 mb-1">
-                      <span className="text-xs text-slate-700 truncate" title={step.label}>
+                      <span className="text-xs text-(--text-default) truncate" title={step.label}>
                         {i === 0 ? 'National supply' : step.label}
                       </span>
-                      <span className="text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                      <span className="text-xs font-semibold text-(--text-strong) tabular-nums whitespace-nowrap">
                         {step.pool.toLocaleString()} · {pct >= 10 ? Math.round(pct) : pct.toFixed(1)}%
                         {drop !== null && <span className="ml-2" style={{ color: TONE.red.color }}>−{drop}%</span>}
                       </span>
                     </div>
-                    <div className="h-7 rounded-md bg-slate-50 flex justify-center" aria-hidden="true">
+                    <div className="h-7 rounded-md bg-(--bg-neutral-soft) flex justify-center" aria-hidden="true">
                       <div
                         className="h-full rounded-md transition-all duration-300"
                         style={{
@@ -570,40 +569,39 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
           </div>
 
           <div
-            className="rounded-2xl p-5 text-white flex flex-col md:flex-row md:items-center justify-between gap-4"
-            style={{ background: 'linear-gradient(135deg, var(--color-secondary-400), var(--color-secondary-200))' }}
+            className="rounded-xl p-5 border border-(--border-light) bg-(--bg-neutral-soft) flex flex-col md:flex-row md:items-center justify-between gap-4"
             aria-live="polite"
           >
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-white/70">Bottom line</div>
-              <div className="text-2xl font-black mt-1">
+              <div className="text-xs font-semibold text-(--text-default)">Bottom line</div>
+              <div className="text-xl font-semibold text-(--text-strong) mt-1">
                 Viable Pool Remaining: <span data-testid="viable-pool">{result.pool.toLocaleString()}</span> Executives
               </div>
-              <div className="text-xs text-white/80 mt-1">
+              <div className="text-sm text-(--text-default) mt-1">
                 {nationalShare}% of the national pool
                 {poolChange !== 0 && ` · ${poolChange > 0 ? '+' : ''}${poolChange.toLocaleString()} vs intake`}
                 {` · ${result.supplyPerPosting} executives per competing search`}
               </div>
             </div>
-            <div className="rounded-xl bg-white p-3 md:max-w-xs" style={{ color: o.color }}>
-              <div className="text-xs font-bold">{outlook.label}</div>
-              <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">{outlook.text}</p>
+            <div className="rounded-lg bg-(--bg-default) border border-(--border-light) p-3 md:max-w-xs" style={{ color: o.color }}>
+              <div className="text-xs font-semibold">{outlook.label}</div>
+              <p className="text-xs text-(--text-default) mt-0.5 leading-snug">{outlook.text}</p>
             </div>
           </div>
 
           <div>
             <div className={cn(eyebrow, 'mb-3')}>What would move the needle</div>
             {sensitivities.length === 0 ? (
-              <p className="text-xs text-slate-600 rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center gap-2">
+              <p className="text-xs text-(--text-default) rounded-xl border border-(--border-light) bg-(--bg-neutral-soft) p-3 flex items-center gap-2">
                 <Check className="w-4 h-4" style={{ color: TONE.green.color }} /> No further single change meaningfully lowers the difficulty.
               </p>
             ) : (
               <ul className="space-y-2">
                 {sensitivities.map(s => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
+                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-(--border-light) p-3">
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-900">{s.label}</div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-xs font-semibold text-(--text-strong)">{s.label}</div>
+                      <div className="text-xs text-(--text-default) mt-0.5">
                         Pool {s.deltaPool >= 0 ? '+' : ''}{s.deltaPool.toLocaleString()} executives · difficulty −{s.deltaScore.toFixed(1)}
                       </div>
                     </div>
@@ -628,7 +626,7 @@ export function ScarcityCalculator({ data, scenario, baseline, competition, resu
 function DropChip({ pct, active }: { pct: number; active: boolean }) {
   return (
     <span
-      className="px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap shrink-0"
+      className="px-1.5 py-0.5 rounded text-xs font-semibold whitespace-nowrap shrink-0"
       style={{ background: active ? TONE.red.soft : 'var(--bg-neutral-soft)', color: active ? TONE.red.color : 'var(--text-default)' }}
     >
       {active ? 'Drops' : 'Would drop'} {pct}%
@@ -645,15 +643,15 @@ function OptionCard({ checked, label, description, onSelect }: { checked: boolea
       onClick={onSelect}
       className={cn(
         'w-full text-left rounded-xl border p-3 flex items-start gap-2.5 transition-colors cursor-pointer',
-        checked ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-slate-200 hover:border-slate-300 bg-white'
+        checked ? 'border-(--color-secondary-200) bg-(--bg-brand-secondary-subtle)' : 'border-(--border-light) hover:border-(--border-light) bg-(--bg-default)'
       )}
     >
-      <span className={cn('mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0', checked ? 'border-(--color-secondary-200)' : 'border-slate-300')} aria-hidden="true">
+      <span className={cn('mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0', checked ? 'border-(--color-secondary-200)' : 'border-(--border-light)')} aria-hidden="true">
         {checked && <span className="w-2 h-2 rounded-full bg-(--color-secondary-200)" />}
       </span>
       <span>
-        <span className="block text-xs font-bold text-slate-900">{label}</span>
-        <span className="block text-[11px] text-slate-500 mt-0.5">{description}</span>
+        <span className="block text-xs font-semibold text-(--text-strong)">{label}</span>
+        <span className="block text-xs text-(--text-default) mt-0.5">{description}</span>
       </span>
     </button>
   );
@@ -695,24 +693,24 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
     >
       <div className="p-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Percentile slider */}
-        <div className="rounded-2xl border border-slate-200 p-5 flex flex-col">
+        <div className="rounded-2xl border border-(--border-light) p-5 flex flex-col">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className={eyebrow}>Percentile slider · base salary</div>
-              <p className="text-[11px] text-slate-500 mt-1">Drag to model a different target base budget.</p>
+              <p className="text-xs text-(--text-default) mt-1">Drag to model a different target base budget.</p>
             </div>
             <div className="text-right">
-              <div className="text-xs font-bold tabular-nums" style={{ color: posColor.color }}>
+              <div className="text-xs font-semibold tabular-nums" style={{ color: posColor.color }}>
                 {sign}{fmtK(Math.abs(pos.delta))} ({sign}{Math.abs(pos.deltaPct)}%)
               </div>
-              <div className="text-[10px] text-slate-500">vs {fmtK(median)} median</div>
+              <div className="text-xs text-(--text-default)">vs {fmtK(median)} median</div>
             </div>
           </div>
 
           <div className="relative mt-12 mb-14 focus-within:ring-2 focus-within:ring-(--color-secondary-200)/40 rounded-full">
             {/* target flag */}
             <div className="absolute -top-11 z-10 -translate-x-1/2 transition-all duration-150" style={{ left: `${flagLeft}%` }}>
-              <div className="px-2.5 py-1 rounded-md text-[11px] font-bold text-white whitespace-nowrap shadow-sm" style={{ background: posColor.color }}>
+              <div className="px-2.5 py-1 rounded-md text-xs font-semibold text-white whitespace-nowrap" style={{ background: posColor.color }}>
                 Target: {fmtK(budget)} ({pos.label})
               </div>
             </div>
@@ -731,13 +729,13 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
             ].map(m => (
               <div key={m.name} className="absolute top-0 -translate-x-1/2 flex flex-col items-center" style={{ left: `${pct(m.v)}%` }} aria-hidden="true">
                 <span className="w-px h-5 bg-(--color-secondary-400)" />
-                <span className="text-[10px] font-bold text-slate-500 mt-1">{m.name}</span>
-                <span className="text-[11px] font-semibold text-slate-800 tabular-nums">{fmtK(m.v)}</span>
+                <span className="text-xs font-semibold text-(--text-default) mt-1">{m.name}</span>
+                <span className="text-xs font-semibold text-(--text-strong) tabular-nums">{fmtK(m.v)}</span>
               </div>
             ))}
             {/* pin */}
             <div
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-[3px] border-white shadow-md transition-all duration-150 pointer-events-none"
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-[3px] border-white transition-all duration-150 pointer-events-none"
               style={{ left: `${pct(budget)}%`, background: posColor.color }}
               aria-hidden="true"
             />
@@ -763,25 +761,25 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
             ].map(g => {
               const gap = g.v - budget;
               return (
-                <div key={g.name} className="rounded-xl bg-slate-50 p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">To reach {g.name}</div>
-                  <div className="text-base font-black tabular-nums" style={{ color: gap > 0 ? KPI_TONE.bad.color : KPI_TONE.good.color }}>
+                <div key={g.name} className="rounded-xl bg-(--bg-neutral-soft) p-3">
+                  <div className="text-xs font-semibold text-(--text-default)">To reach {g.name}</div>
+                  <div className="text-base font-semibold tabular-nums" style={{ color: gap > 0 ? KPI_TONE.bad.color : KPI_TONE.good.color }}>
                     {gap > 0 ? `+${fmtK(gap)}` : 'Above'}
                   </div>
-                  <div className="text-[10px] text-slate-500">{g.name} is {fmtK(g.v)}</div>
+                  <div className="text-xs text-(--text-default)">{g.name} is {fmtK(g.v)}</div>
                 </div>
               );
             })}
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-3 mb-4 flex items-center justify-between gap-3 text-xs">
+          <div className="rounded-xl border border-(--border-light) p-3 mb-4 flex items-center justify-between gap-3 text-xs">
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total target cash (base plus bonus)</div>
-              <div className="font-black text-slate-900 text-base tabular-nums">{fmtK(oteBudget)}</div>
+              <div className="text-xs font-semibold text-(--text-default)">Total target cash (base plus bonus)</div>
+              <div className="font-semibold text-(--text-strong) text-base tabular-nums">{fmtK(oteBudget)}</div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] text-slate-500">Market median total cash</div>
-              <div className="font-bold tabular-nums" style={{ color: oteBudget >= oteMedian ? KPI_TONE.good.color : KPI_TONE.bad.color }}>
+              <div className="text-xs text-(--text-default)">Market median total cash</div>
+              <div className="font-semibold tabular-nums" style={{ color: oteBudget >= oteMedian ? KPI_TONE.good.color : KPI_TONE.bad.color }}>
                 {fmtK(oteMedian)} ({oteBudget >= oteMedian ? '+' : '−'}{Math.abs(Math.round(((oteBudget - oteMedian) / oteMedian) * 100))}%)
               </div>
             </div>
@@ -810,28 +808,28 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
         </div>
 
         {/* Equity model */}
-        <div className="rounded-2xl border border-slate-200 p-5">
+        <div className="rounded-2xl border border-(--border-light) p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className={eyebrow}>4-year equity model</div>
-              <p className="text-[11px] text-slate-500 mt-1">Annual cash plus equity vesting at market-median grant size.</p>
+              <p className="text-xs text-(--text-default) mt-1">Annual cash plus equity vesting at market-median grant size.</p>
             </div>
             <div className="text-right">
-              <div className="text-xs font-bold text-slate-900 tabular-nums">{fmtK(model.equity.fourYearTotal)}</div>
-              <div className="text-[10px] text-slate-500">4-year total cost</div>
+              <div className="text-xs font-semibold text-(--text-strong) tabular-nums">{fmtK(model.equity.fourYearTotal)}</div>
+              <div className="text-xs text-(--text-default)">4-year total cost</div>
             </div>
           </div>
 
           <div className="flex items-end gap-3 mt-4" style={{ height: chartH + 36 }} role="img" aria-label={`Four year compensation at ${equityMultiple}x enterprise valuation`}>
             {model.equity.years.map(y => (
               <div key={y.year} className="flex-1 flex flex-col items-center justify-end h-full">
-                <span className="text-[11px] font-bold text-slate-800 tabular-nums mb-1">{fmtK(y.total)}</span>
+                <span className="text-xs font-semibold text-(--text-strong) tabular-nums mb-1">{fmtK(y.total)}</span>
                 <div className="w-full max-w-16 flex flex-col-reverse rounded-t-md overflow-hidden transition-all duration-200" style={{ height: (y.total / maxTotal) * chartH }}>
                   <div title={`Base ${fmtK(y.base)}`} style={{ flex: y.base, background: EQ_COLORS.base }} />
                   <div title={`Target bonus ${fmtK(y.bonus)}`} style={{ flex: y.bonus, background: EQ_COLORS.bonus }} />
                   <div title={`Equity vesting ${fmtK(y.equity)}`} style={{ flex: y.equity, background: EQ_COLORS.equity }} />
                 </div>
-                <span className="text-[10px] font-semibold text-slate-500 mt-1.5">Year {y.year}</span>
+                <span className="text-xs font-semibold text-(--text-default) mt-1.5">Year {y.year}</span>
               </div>
             ))}
           </div>
@@ -842,16 +840,16 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
               ['Target bonus', EQ_COLORS.bonus],
               ['Annual equity vesting', EQ_COLORS.equity],
             ].map(([n, c]) => (
-              <span key={n} className="flex items-center gap-1.5 text-[11px] text-slate-600">
+              <span key={n} className="flex items-center gap-1.5 text-xs text-(--text-default)">
                 <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c }} /> {n}
               </span>
             ))}
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-100">
+          <div className="mt-4 pt-4 border-t border-(--border-light)">
             <div className="flex items-center justify-between">
               <label htmlFor="eq-multiple" className={eyebrow}>Enterprise valuation at year 4</label>
-              <span className="text-sm font-black text-slate-900">{equityMultiple}x</span>
+              <span className="text-sm font-semibold text-(--text-strong)">{equityMultiple}x</span>
             </div>
             <input
               id="eq-multiple"
@@ -863,21 +861,21 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
               onChange={e => setEquityMultiple(Number(e.target.value))}
               className="w-full mt-2 accent-(--color-secondary-200) cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] font-semibold text-slate-500 px-1">
+            <div className="flex justify-between text-xs font-semibold text-(--text-default) px-1">
               {EQUITY_MULTIPLES.map(m => (
                 <span key={m} className={cn(m === equityMultiple && 'text-(--color-secondary-200)')}>{m}x</span>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3 mt-3">
-              <div className="rounded-xl bg-slate-50 p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unvested stock buy-out</div>
-                <div className="text-lg font-black tabular-nums" style={{ color: TONE.red.color }}>{fmtK(model.equity.unvestedBuyout)}</div>
-                <div className="text-[10px] text-slate-500">Typical in-seat executive forfeits</div>
+              <div className="rounded-xl bg-(--bg-neutral-soft) p-3">
+                <div className="text-xs font-semibold text-(--text-default)">Unvested stock buy-out</div>
+                <div className="text-lg font-semibold tabular-nums" style={{ color: TONE.red.color }}>{fmtK(model.equity.unvestedBuyout)}</div>
+                <div className="text-xs text-(--text-default)">Typical in-seat executive forfeits</div>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Suggested sign-on LTI</div>
-                <div className="text-lg font-black tabular-nums text-slate-900">{fmtK(model.equity.signOnLti)}</div>
-                <div className="text-[10px] text-slate-500">Covers 60% of the cliff</div>
+              <div className="rounded-xl bg-(--bg-neutral-soft) p-3">
+                <div className="text-xs font-semibold text-(--text-default)">Suggested sign-on LTI</div>
+                <div className="text-lg font-semibold tabular-nums text-(--text-strong)">{fmtK(model.equity.signOnLti)}</div>
+                <div className="text-xs text-(--text-default)">Covers 60% of the cliff</div>
               </div>
             </div>
           </div>
@@ -885,12 +883,12 @@ export function CompensationEquity({ data, scenario, setScenario, model, equityM
 
         {/* Talk track */}
         <div className="xl:col-span-2 rounded-2xl border border-(--color-secondary-50) bg-(--bg-brand-secondary-subtle) p-5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-(--color-secondary-200)">
+          <div className="flex items-center gap-2 text-xs font-semibold text-(--color-secondary-200)">
             <Sparkles className="w-4 h-4" /> Recruiter talk-track · generated from this scenario
           </div>
           <ul className="mt-3 space-y-2.5" aria-label="Recruiter talk-track" aria-live="polite">
             {model.talkTrack.map((line, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-sm text-slate-800 leading-relaxed">
+              <li key={i} className="flex items-start gap-2.5 text-sm text-(--text-strong) leading-relaxed">
                 <span className="mt-2 w-1.5 h-1.5 rounded-full bg-(--color-secondary-200) shrink-0" aria-hidden="true" />
                 {line}
               </li>
@@ -953,7 +951,7 @@ export function GeographicHeatmap({ hubs }: { hubs: SearchIntelligenceData['geog
 
   return (
     <div>
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="w-full rounded-xl bg-slate-50 border border-slate-200" role="img" aria-label="Map of top executive talent metros by density">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="w-full rounded-xl bg-(--bg-neutral-soft) border border-(--border-light)" role="img" aria-label="Map of top executive talent metros by density">
         <defs>
           {placed.map(({ hub }, i) => (
             <radialGradient key={hub.metro} id={`heat-${i}`}>
@@ -986,14 +984,14 @@ export function GeographicHeatmap({ hubs }: { hubs: SearchIntelligenceData['geog
           );
         })}
       </svg>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-(--text-default)">
         <span className="flex items-center gap-1.5">
           Lower density
           <span className="w-24 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${dialColor(0.15)}, ${dialColor(0.55)}, ${dialColor(1)})` }} aria-hidden="true" />
           Higher density
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full border border-dashed border-slate-700" aria-hidden="true" /> Client HQ
+          <span className="w-3 h-3 rounded-full border border-dashed border-(--border-light)" aria-hidden="true" /> Client HQ
         </span>
         {offMap.length > 0 && <span>Also: {offMap.map(h => `${h.metro} ${h.percentage}%`).join(', ')} (outside map)</span>}
       </div>
@@ -1024,38 +1022,38 @@ export function HuntingGrounds({ data, scenario, model }: SectionProps) {
           <ul className="space-y-2" aria-label="Top metros by density">
             {hubs.map(h => (
               <li key={h.metro} className="grid grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-3">
-                <span className="text-xs font-semibold text-slate-800 truncate" title={h.metro}>
+                <span className="text-xs font-semibold text-(--text-strong) truncate" title={h.metro}>
                   {h.metro}
-                  {h.isClientHQ && <span className="ml-1.5 text-[9px] font-bold text-(--color-secondary-200) uppercase">HQ</span>}
+                  {h.isClientHQ && <span className="ml-1.5 text-[9px] font-semibold text-(--color-secondary-200) uppercase">HQ</span>}
                 </span>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+                <div className="h-2 rounded-full bg-(--bg-neutral-soft) overflow-hidden" aria-hidden="true">
                   <div className="h-full rounded-full" style={{ width: `${(h.percentage / maxHub) * 100}%`, background: heatColor(h.percentage, maxHub) }} />
                 </div>
-                <span className="text-xs font-bold text-slate-900 tabular-nums text-right w-16">
-                  {h.percentage}% <span className="font-normal text-slate-400">· {h.candidateCount.toLocaleString()}</span>
+                <span className="text-xs font-semibold text-(--text-strong) tabular-nums text-right w-16">
+                  {h.percentage}% <span className="font-normal text-(--text-subtle)">· {h.candidateCount.toLocaleString()}</span>
                 </span>
               </li>
             ))}
           </ul>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+          <div className="rounded-xl border border-(--border-light) bg-(--bg-neutral-soft) p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-(--text-default)">
               <span>Work model mix of the cohort</span>
-              <span className="text-slate-500">Client requirement: {data.geography.clientRequirement}</span>
+              <span className="text-(--text-default)">Client requirement: {data.geography.clientRequirement}</span>
             </div>
             <div className="flex h-3 rounded-full overflow-hidden" aria-hidden="true">
               <div style={{ width: `${wm.remote}%`, background: 'var(--color-secondary-100)' }} />
               <div style={{ width: `${wm.hybrid}%`, background: 'var(--color-secondary-200)' }} />
               <div style={{ width: `${wm.inOffice}%`, background: 'var(--color-secondary-400)' }} />
             </div>
-            <div className="flex gap-4 text-[11px] text-slate-600">
+            <div className="flex gap-4 text-xs text-(--text-default)">
               <span>Remote {wm.remote}%</span>
               <span>Hybrid {wm.hybrid}%</span>
               <span>In office {wm.inOffice}%</span>
             </div>
           </div>
           {hq && scenario.onsiteDays > 0 && (
-            <p className="text-xs text-slate-700 rounded-xl border border-amber-200 bg-amber-50 p-3 leading-relaxed">
+            <p className="phx-feedback text-sm leading-relaxed" data-tone="warning">
               Only {hq.percentage}% of this talent lives in {shortMetro(hq.metro)}. A {scenario.onsiteDays}-day on-site mandate excludes the other {100 - hq.percentage}% unless relocation is offered.
             </p>
           )}
@@ -1065,50 +1063,50 @@ export function HuntingGrounds({ data, scenario, model }: SectionProps) {
         <div className="min-w-0">
           <div className={cn(eyebrow, 'mb-3')}>Sourcing competitors matrix</div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-slate-200 overflow-hidden">
-              <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2 text-xs font-bold text-slate-800">
+            <div className="rounded-xl border border-(--border-light) overflow-hidden">
+              <div className="px-3.5 py-2.5 bg-(--bg-neutral-soft) border-b border-(--border-light) flex items-center gap-2 text-xs font-semibold text-(--text-strong)">
                 <Building2 className="w-4 h-4 text-(--color-secondary-200)" /> Top Employers
               </div>
-              <ol className="divide-y divide-slate-100">
+              <ol className="divide-y divide-(--border-light)">
                 {topEmployers.map((c, i) => (
                   <li key={c.name} className="px-3.5 py-2.5 flex items-center gap-3">
-                    <span className="w-5 text-xs font-bold text-slate-400 tabular-nums">{i + 1}</span>
+                    <span className="w-5 text-xs font-semibold text-(--text-subtle) tabular-nums">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-slate-900 truncate">{c.name}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{c.industry}</div>
+                      <div className="text-xs font-semibold text-(--text-strong) truncate">{c.name}</div>
+                      <div className="text-xs text-(--text-default) truncate">{c.industry}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-bold tabular-nums text-slate-900">{c.candidateCount.toLocaleString()}</div>
-                      {c.status !== 'Clear Target' && <div className="text-[10px] font-semibold" style={{ color: TONE.red.color }}>{c.status.split(' (')[0]}</div>}
+                      <div className="text-xs font-semibold tabular-nums text-(--text-strong)">{c.candidateCount.toLocaleString()}</div>
+                      {c.status !== 'Clear Target' && <div className="text-xs font-semibold" style={{ color: TONE.red.color }}>{c.status.split(' (')[0]}</div>}
                     </div>
                   </li>
                 ))}
               </ol>
             </div>
 
-            <div className="rounded-xl border border-slate-200 overflow-hidden">
-              <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+            <div className="rounded-xl border border-(--border-light) overflow-hidden">
+              <div className="px-3.5 py-2.5 bg-(--bg-neutral-soft) border-b border-(--border-light) flex items-center justify-between gap-2 text-xs font-semibold text-(--text-strong)">
                 <span className="flex items-center gap-2"><Swords className="w-4 h-4 text-(--color-secondary-200)" /> Fastest Growing</span>
-                <span className="text-[10px] font-semibold text-slate-500">Actively poaching</span>
+                <span className="text-xs font-semibold text-(--text-default)">Actively poaching</span>
               </div>
-              <ol className="divide-y divide-slate-100">
+              <ol className="divide-y divide-(--border-light)">
                 {fastestGrowing.map((c, i) => (
                   <li key={c.name} className="px-3.5 py-2.5 flex items-center gap-3">
-                    <span className="w-5 text-xs font-bold text-slate-400 tabular-nums">{i + 1}</span>
+                    <span className="w-5 text-xs font-semibold text-(--text-subtle) tabular-nums">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-slate-900 truncate">{c.name}</div>
-                      <div className="text-[11px] text-slate-500">{c.openSearches} open executive searches</div>
+                      <div className="text-xs font-semibold text-(--text-strong) truncate">{c.name}</div>
+                      <div className="text-xs text-(--text-default)">{c.openSearches} open executive searches</div>
                     </div>
-                    <div className="text-right shrink-0 flex items-center gap-1 text-xs font-bold tabular-nums" style={{ color: TONE.green.color }}>
+                    <div className="text-right shrink-0 flex items-center gap-1 text-xs font-semibold tabular-nums" style={{ color: TONE.green.color }}>
                       <TrendingUp className="w-3.5 h-3.5" /> +{c.growthPct}%
                     </div>
                   </li>
                 ))}
               </ol>
-              <p className="px-3.5 py-2 text-[10px] text-slate-400 border-t border-slate-100">Quarter-over-quarter growth in executive requisitions (modeled).</p>
+              <p className="px-3.5 py-2 text-xs text-(--text-subtle) border-t border-(--border-light)">Quarter-over-quarter growth in executive requisitions (modeled).</p>
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-3 flex items-start gap-1.5">
+          <p className="text-xs text-(--text-default) mt-3 flex items-start gap-1.5">
             <Users className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             Top five employers hold {data.sourceCompanies.topFiveConcentrationPercent}% of the cohort. {data.sourceCompanies.intakeTakeaway}
           </p>
