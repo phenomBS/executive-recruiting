@@ -46,7 +46,10 @@ import {
 } from '../../data/projectMarketMapData';
 import { CompanyOrgChartViewer } from './CompanyOrgChartViewer';
 import { AddTargetCompanyModal, PickedCandidate } from './AddTargetCompanyModal';
+import * as Dialog from '@radix-ui/react-dialog';
 import { ExportMarketMapModal, MarketMapExportChoices } from './ExportMarketMapModal';
+import { buildMarketMapPdf } from '../../lib/marketMapPdf';
+import { downloadBlob } from '../../lib/simplePdf';
 import { TargetCompany, matchCompaniesToProject } from '../../data/projectTargetCompanies';
 import { useRouter } from '../../context/RouterContext';
 import { cn } from '../../lib/utils';
@@ -76,12 +79,9 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
 
   // Modals & Popovers
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [previewTab, setPreviewTab] = useState<'dossier' | 'orgcharts' | 'matrix'>('dossier');
+  const [previewTab, setPreviewTab] = useState<'dossier' | 'orgcharts'>('dossier');
   const [previewExpandAllOrgs, setPreviewExpandAllOrgs] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
-  const [presentationTitle, setPresentationTitle] = useState('');
-  const [clientLogoPreview, setClientLogoPreview] = useState<string | null>(null);
-  const [companyLogoPreview, setCompanyLogoPreview] = useState<string | null>(null);
   const [limitPreviewToSelection, setLimitPreviewToSelection] = useState(false);
   const [selectedCompanyIds, setSelectedCompanyIds] = useState<Set<string>>(new Set());
   const [selectedExecIds, setSelectedExecIds] = useState<Set<string>>(new Set());
@@ -429,10 +429,6 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
     triggerToast(`Market map CSV of ${what} downloaded.`);
   };
 
-  const handlePrintPdf = () => {
-    window.print();
-  };
-
   // Add Company Submit
   const handleAddCompanySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -565,15 +561,15 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
     triggerToast(`Updated status to "${newStatus}"`);
   };
 
-  const handleExportPdf = ({ name, clientLogoPreview: client, companyLogoPreview: company }: MarketMapExportChoices) => {
-    setPresentationTitle(name);
-    setClientLogoPreview(client);
-    setCompanyLogoPreview(company);
-    setLimitPreviewToSelection(true);
-    setPreviewTab('dossier');
-    setIsPreviewOpen(true);
-    triggerToast('Preparing the presentation for the companies and candidates you selected.');
-    setTimeout(() => window.print(), 500);
+  const handleExport = ({ format, name, clientLogo, companyLogo }: MarketMapExportChoices) => {
+    if (!canExport) return;
+    if (format === "csv") {
+      handleDownloadCsv();
+      return;
+    }
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "market-map";
+    downloadBlob(buildMarketMapPdf(presentationData, { title: name, projectTitle: project.title, clientLogo, companyLogo }), `${slug}.pdf`);
+    triggerToast(`Market map PDF with ${presentationData.companies.length} ${presentationData.companies.length === 1 ? "company" : "companies"} downloaded.`);
   };
 
   return (
@@ -593,7 +589,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
       {/* ========================================================================= */}
       {/* 1. EXECUTIVE HEADER & ACTIONS */}
       {/* ========================================================================= */}
-      <div className="bg-(--bg-default) border-b border-(--border-light) px-8 py-5 shrink-0">
+      <div className="bg-(--bg-default) pb-6 shrink-0">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-sm text-(--text-default)">
@@ -614,7 +610,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
           <div className="flex items-center gap-2 flex-wrap">
             
             {/* Preview Presentation Option (Requirement 2) */}
-            <button type="button" onClick={() => { setLimitPreviewToSelection(false); setIsPreviewOpen(true); }} className="phx-btn" data-variant="secondary" data-size="sm">
+            <button type="button" onClick={() => { setLimitPreviewToSelection(false); setIsPreviewOpen(true); }} className="phx-btn" data-variant="secondary">
               <Eye className="w-4 h-4" aria-hidden="true" />
               Preview presentation
             </button>
@@ -627,7 +623,6 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
                 onClick={() => setShowExportDialog(true)}
                 className="phx-btn"
                 data-variant="secondary"
-                data-size="sm"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 Export / Share
@@ -635,7 +630,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
             </span>
 
             {/* Add Target Company */}
-            <button type="button" onClick={() => setShowAddPicker(true)} className="phx-btn" data-variant="primary" data-size="sm">
+            <button type="button" onClick={() => setShowAddPicker(true)} className="phx-btn" data-variant="primary">
               <Plus className="w-4 h-4" aria-hidden="true" />
               Add company/candidate
             </button>
@@ -645,7 +640,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
         {/* ========================================================================= */}
         {/* 2. RECRUITER SCOPE & CALIBRATION METRICS STRIP */}
         {/* ========================================================================= */}
-        <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-(--border-light) max-w-xl">
+        <div className="grid grid-cols-2 gap-3 mt-5 max-w-xl">
           <div className="rounded-xl p-3 border border-(--border-light) bg-(--bg-default)">
             <span className="text-sm font-semibold text-(--text-default) block">Companies</span>
             <div className="flex items-baseline gap-1.5 mt-1">
@@ -666,47 +661,67 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
       {/* ========================================================================= */}
       {/* 3. TOOLBAR CONTROLS & FILTERS */}
       {/* ========================================================================= */}
-      <div className="px-8 py-4 bg-(--bg-default) border-b border-(--border-light) flex flex-col xl:flex-row xl:items-end justify-between gap-4 shrink-0">
-        <div className="flex items-end gap-3 flex-wrap flex-1">
-          <div className="phx-input-icon min-w-[260px]">
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search companies and candidates"
-              placeholder="Search companies and candidates"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ width: 280, paddingLeft: 'calc(var(--spacing-xl) + 16px + var(--spacing-lg))' }}
-            />
-          </div>
+      <div className="bg-(--bg-default) shrink-0">
+        <div role="tablist" aria-label="Market map view" className="gap-2">
+          {([
+            ['matrix', 'Matrix', Layers],
+            ['table', 'Ledger', Table],
+            ['orgcharts', 'Org charts', Network],
+            ['insights', 'Analytics', BarChart3],
+          ] as const).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === id}
+              onClick={() => setViewMode(id)}
+            >
+              <Icon className="w-4 h-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
 
-          <div>
-            <span className="phx-label">Tier</span>
-            <div className="flex items-center gap-1" role="group" aria-label="Tier">
-              {(['All', 'Tier 1', 'Tier 2', 'Tier 3', 'Tier 4'] as TierFilter[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTierFilter(t)}
-                  className="phx-btn"
-                  data-variant={tierFilter === t ? 'secondary' : 'tertiary'}
-                  data-size="sm"
-                  aria-pressed={tierFilter === t}
-                >
-                  {t}
-                </button>
-              ))}
+        <div className="py-5 flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-72 max-w-md">
+            <label className="phx-label block" htmlFor="market-map-search">Search</label>
+            <div className="phx-input-icon">
+              <Search aria-hidden="true" />
+              <input
+                id="market-map-search"
+                type="search"
+                placeholder="Companies, candidates, or pedigree"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full"
+                style={{ paddingLeft: 'calc(var(--spacing-xl) + 16px + var(--spacing-lg))' }}
+              />
             </div>
           </div>
 
           <div>
-            <label className="phx-label" htmlFor="market-map-mobility">Mobility</label>
+            <label className="phx-label block" htmlFor="market-map-tier">Tier</label>
+            <select
+              id="market-map-tier"
+              value={tierFilter}
+              onChange={(e) => setTierFilter(e.target.value as TierFilter)}
+              className="w-auto!"
+            >
+              <option value="All">All tiers</option>
+              <option value="Tier 1">Tier 1</option>
+              <option value="Tier 2">Tier 2</option>
+              <option value="Tier 3">Tier 3</option>
+              <option value="Tier 4">Tier 4</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="phx-label block" htmlFor="market-map-mobility">Mobility</label>
             <select
               id="market-map-mobility"
               value={mobilityFilter}
               onChange={(e) => setMobilityFilter(e.target.value as MobilityFilter)}
               className="w-auto!"
-              style={{ paddingRight: '2.75rem' }}
             >
               <option value="All">All</option>
               <option value="High">High</option>
@@ -715,13 +730,12 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
           </div>
 
           <div>
-            <label className="phx-label" htmlFor="market-map-outreach">Outreach</label>
+            <label className="phx-label block" htmlFor="market-map-outreach">Outreach</label>
             <select
               id="market-map-outreach"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               className="w-auto!"
-              style={{ paddingRight: '2.75rem' }}
             >
               <option value="All">All statuses</option>
               <option value="Clear Target">Clear target</option>
@@ -732,34 +746,12 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
             </select>
           </div>
         </div>
-
-        <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Market map view">
-          {([
-            ['matrix', 'Matrix', Layers],
-            ['table', 'Ledger', Table],
-            ['orgcharts', 'Org charts', Network],
-            ['insights', 'Analytics', BarChart3],
-          ] as const).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setViewMode(id)}
-              className="phx-btn"
-              data-variant={viewMode === id ? 'secondary' : 'tertiary'}
-              data-size="sm"
-              aria-pressed={viewMode === id}
-            >
-              <Icon className="w-4 h-4" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* ========================================================================= */}
       {/* 4. MAIN CONTENT AREA */}
       {/* ========================================================================= */}
-      <div className="p-6 sm:p-8 flex-1 overflow-y-auto">
+      <div className="py-6 flex-1 overflow-y-auto">
         
         {/* EMPTY STATE */}
         {filteredCompanies.length === 0 && (
@@ -1338,393 +1330,131 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
       </div>
 
       {/* ========================================================================= */}
-      {/* 5. PREVIEW PRESENTATION MODAL ("See what it will look like before sharing") */}
+      {/* 5. PRESENTATION PREVIEW */}
       {/* ========================================================================= */}
-      {isPreviewOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-scaleIn">
-            
-            {/* Modal Header */}
-            <div className="px-6 sm:px-8 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
-                  <Eye className="w-4 h-4" />
+      <Dialog.Root open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 animate-fadeIn" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-(--bg-default) rounded-2xl shadow-2xl border border-(--border-light) w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col z-50 animate-scaleIn">
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-(--border-light) shrink-0">
+              <div>
+                <div className="flex items-center gap-3">
+                  <Dialog.Title className="m-0! text-xl! font-bold text-(--text-strong)">Presentation preview</Dialog.Title>
+                  <span className="phx-tag" data-tone="classification">Read-only</span>
                 </div>
-                <div>
-                  <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                    Client Presentation Preview
-                    <span className="text-[10px] font-semibold bg-purple-500/30 text-purple-200 px-2 py-0.5 rounded border border-purple-400/30">
-                      Read-Only Board View
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Executive dossier and target company org charts for the hiring committee and board of directors.
-                  </p>
-                </div>
+                <Dialog.Description className="text-sm text-(--text-default) m-0! mt-1!">
+                  {shownSummary.totalCompaniesMapped} {shownSummary.totalCompaniesMapped === 1 ? 'company' : 'companies'} and {shownSummary.totalExecutivesMapped} {shownSummary.totalExecutivesMapped === 1 ? 'candidate' : 'candidates'} for {project.title}.
+                </Dialog.Description>
               </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleCopyShareUrl}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
-                >
-                  {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5 text-purple-400" />}
-                  <span>{linkCopied ? 'Link Copied' : 'Copy Link'}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button type="button" onClick={handleCopyShareUrl} disabled={!canExport} className="phx-btn" data-variant="secondary" data-size="sm">
+                  {linkCopied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+                  {linkCopied ? 'Link copied' : 'Copy link'}
                 </button>
-
                 <button
-                  onClick={handlePrintPdf}
-                  className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  type="button"
+                  onClick={() => { setIsPreviewOpen(false); setShowExportDialog(true); }}
+                  disabled={!canExport}
+                  className="phx-btn"
+                  data-variant="primary"
+                  data-size="sm"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print to PDF</span>
+                  <Download className="w-4 h-4" aria-hidden="true" /> Export
                 </button>
-
-                <button
-                  onClick={() => setIsPreviewOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <Dialog.Close asChild>
+                  <button type="button" className="phx-btn" data-variant="tertiary" data-size="sm" aria-label="Close">
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </Dialog.Close>
               </div>
             </div>
 
-            {/* Presentation Navigation Tabs */}
-            <div className="px-6 sm:px-8 py-2.5 bg-slate-800 border-b border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] text-slate-400 font-medium mr-1.5">View Section:</span>
-                <button
-                  onClick={() => setPreviewTab('dossier')}
-                  className={cn(
-                    "px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer",
-                    previewTab === 'dossier' 
-                      ? "bg-purple-600 text-white shadow-2xs" 
-                      : "text-slate-300 hover:text-white hover:bg-slate-700"
-                  )}
-                >
-                  Full Board Dossier
-                </button>
-                <button
-                  onClick={() => setPreviewTab('orgcharts')}
-                  className={cn(
-                    "px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer flex items-center gap-1.5",
-                    previewTab === 'orgcharts' 
-                      ? "bg-purple-600 text-white shadow-2xs" 
-                      : "text-slate-300 hover:text-white hover:bg-slate-700"
-                  )}
-                >
-                  <Network className="w-3.5 h-3.5" />
-                  <span>Company Org Charts</span>
-                </button>
-                <button
-                  onClick={() => setPreviewTab('matrix')}
-                  className={cn(
-                    "px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer",
-                    previewTab === 'matrix' 
-                      ? "bg-purple-600 text-white shadow-2xs" 
-                      : "text-slate-300 hover:text-white hover:bg-slate-700"
-                  )}
-                >
-                  Market Tiers Matrix
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setPreviewExpandAllOrgs(prev => !prev)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1",
-                    previewExpandAllOrgs 
-                      ? "bg-purple-900/60 text-purple-200 border-purple-500/50" 
-                      : "bg-slate-700/50 text-slate-300 border-slate-600 hover:bg-slate-700"
-                  )}
-                  title="Toggle all target company org charts simultaneously"
-                >
-                  <Layers className="w-3 h-3 text-purple-400" />
-                  <span>{previewExpandAllOrgs ? 'Showing All Org Charts' : 'Single Org Chart View'}</span>
-                </button>
-              </div>
+            <div role="tablist" aria-label="Preview section" className="px-6 gap-2 shrink-0">
+              <button type="button" role="tab" aria-selected={previewTab === 'dossier'} onClick={() => setPreviewTab('dossier')}>
+                <Layers className="w-4 h-4" aria-hidden="true" /> Companies and candidates
+              </button>
+              <button type="button" role="tab" aria-selected={previewTab === 'orgcharts'} onClick={() => setPreviewTab('orgcharts')}>
+                <Network className="w-4 h-4" aria-hidden="true" /> Org charts
+              </button>
             </div>
 
-            {/* Modal Body - The High-Fidelity Presentation Document */}
-            <div className="p-8 sm:p-10 overflow-y-auto space-y-8 bg-slate-50/50 flex-1">
-              
-              {/* Document Banner */}
-              <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="text-[10px] font-bold text-purple-700 uppercase tracking-widest">
-                    PHENOM EXECUTIVE SEARCH · CONFIDENTIAL CALIBRATION DOSSIER
-                  </div>
-                  <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
-                    Market Talent Map: {project.title}
-                  </h1>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                    <span>Client: <strong>{project.company || 'In-House Search'}</strong></span>
-                    <span>·</span>
-                    <span>Lead Recruiter: <strong>{marketMapData.leadRecruiter}</strong></span>
-                    <span>·</span>
-                    <span>Date: <strong>{marketMapData.lastUpdated}</strong></span>
-                  </div>
-                </div>
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-6 space-y-6">
+              {shownCompanies.length === 0 && (
+                <p className="text-sm text-(--text-default) text-center py-10 m-0!">
+                  Select companies or candidates on the market map to build the presentation.
+                </p>
+              )}
 
-                <div className="text-right sm:border-l sm:border-slate-200 sm:pl-6 shrink-0">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Target Universe Scope</div>
-                  <div className="text-xl font-bold text-slate-900 mt-0.5">
-                    {shownSummary.totalCompaniesMapped} Companies · {shownSummary.totalExecutivesMapped} Leaders
-                  </div>
-                  <div className="text-xs text-emerald-700 font-semibold mt-0.5">
-                    {marketMapData.scopeSummary.clearTargetsCount} Unrestricted Target Enterprises
-                  </div>
-                </div>
-              </div>
-
-              {/* VIEW 1: COMPLETE DOSSIER (Tiers + Org Charts + Highlights) */}
-              {previewTab === 'dossier' && (
-                <>
-                  {/* Tiers Presentation */}
-                  <div className="space-y-6">
-                    <div className="pb-2 border-b border-slate-200">
-                      <div className="text-[10px] font-bold text-purple-700 uppercase tracking-widest">
-                        SECTION 1: TARGET ENTERPRISE TIERS
-                      </div>
-                      <h3 className="font-extrabold text-lg text-slate-900 mt-0.5">
-                        Target Ecosystem & Competitor Landscape
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Multi-tiered categorization of comparable scale enterprises, high-growth disruptors, and executive academies.
-                      </p>
+              {previewTab === 'dossier' && marketMapData.tiers.map(tier => {
+                const comps = shownCompanies.filter(c => c.tier === tier.tierId);
+                if (comps.length === 0) return null;
+                return (
+                  <section key={tier.tierId} className="space-y-3" aria-label={tier.name}>
+                    <div className="flex items-baseline justify-between gap-3 border-b border-(--border-light) pb-2">
+                      <h3 className="m-0! text-base! leading-6! font-bold text-(--text-strong)">{tier.name}</h3>
+                      <span className="text-sm text-(--text-default)">{comps.length} {comps.length === 1 ? 'company' : 'companies'}</span>
                     </div>
-
-                    {marketMapData.tiers.map(tier => {
-                      const comps = shownCompanies.filter(c => c.tier === tier.tierId);
-                      if (comps.length === 0) return null;
-
-                      return (
-                        <div key={tier.tierId} className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-                          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div>
-                              <h4 className="font-bold text-slate-900 text-base">{tier.name}</h4>
-                              <p className="text-xs text-slate-500 mt-0.5">{tier.description}</p>
-                            </div>
-                            <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">
-                              {comps.length} Companies
-                            </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {comps.map(comp => (
+                        <div key={comp.id} className="rounded-xl border border-(--border-light) p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="m-0! text-base! leading-6! font-bold text-(--text-strong) truncate">{comp.name}</h4>
+                            <span className="phx-tag shrink-0">{comp.poachStatus === 'Clear Target' ? 'Clear target' : comp.poachStatus}</span>
                           </div>
-
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {comps.map(comp => (
-                              <div key={comp.id} className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="font-bold text-slate-900 text-sm">{comp.name}</span>
-                                  <span className={cn(
-                                    "text-[10px] font-semibold px-2 py-0.5 rounded",
-                                    comp.poachStatus === 'Clear Target' ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-                                  )}>
-                                    {comp.poachStatus}
+                          <p className="m-0! text-sm text-(--text-default)">{comp.stage} · {comp.headquarters}</p>
+                          <p className="m-0! text-sm text-(--text-default)">{comp.strategicRationale}</p>
+                          {comp.executives.length > 0 && (
+                            <ul className="m-0 list-none p-0 pt-1">
+                              {comp.executives.map(e => (
+                                <li key={e.id} className="flex items-center justify-between gap-3 border-t border-(--border-light) py-2">
+                                  <span className="min-w-0 text-sm">
+                                    <span className="font-semibold text-(--text-strong)">{e.name}</span>
+                                    <span className="text-(--text-default)"> · {e.role}</span>
                                   </span>
-                                </div>
-                                <div className="text-xs text-slate-500">
-                                  {comp.stage} · {comp.headquarters}
-                                </div>
-                                <div className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-200/80">
-                                  <span className="font-semibold text-slate-700">Rationale: </span>
-                                  {comp.strategicRationale}
-                                </div>
-
-                                {comp.executives.length > 0 && (
-                                <div className="space-y-1.5 pt-1">
-                                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Calibrated Leaders</span>
-                                  {comp.executives.map(e => (
-                                    <div key={e.id} className="flex items-center justify-between text-xs py-1 px-2 rounded bg-white border border-slate-200/60">
-                                      <div>
-                                        <span className="font-semibold text-slate-800">{e.name}</span>
-                                        <span className="text-[11px] text-slate-500 ml-1.5">({e.role})</span>
-                                      </div>
-                                      <span className="phx-tag shrink-0">EMI {e.mobilityScore}</span>
-                                    </div>
-                                  ))}
-                                </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
+                                  <span className="phx-tag shrink-0">EMI {e.mobilityScore}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Section 2: COMPANY ORG CHARTS IN PREVIEW */}
-                  <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-                      <div>
-                        <div className="text-[10px] font-bold text-purple-700 uppercase tracking-widest flex items-center gap-1.5">
-                          <Network className="w-3.5 h-3.5" />
-                          SECTION 2: ORGANIZATIONAL HIERARCHIES & REPORTING BENCH
-                        </div>
-                        <h3 className="font-extrabold text-slate-900 text-lg mt-0.5">
-                          Target Enterprise Org Charts
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Executive reporting structures directly to the CEO and senior functional peers. Calibrated mandate leaders are highlighted in purple with match scores and mobility indicators.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewExpandAllOrgs(prev => !prev)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1.5"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-purple-600" />
-                          <span>{previewExpandAllOrgs ? 'Tabbed Company View' : 'Expand All Org Charts'}</span>
-                        </button>
-                      </div>
+                      ))}
                     </div>
+                  </section>
+                );
+              })}
 
-                    {/* Embedded CompanyOrgChartViewer inside Preview Dossier */}
-                    <CompanyOrgChartViewer 
-                      companies={previewOrgCompanies} 
-                      showAllMode={previewExpandAllOrgs}
-                    />
+              {previewTab === 'orgcharts' && previewOrgCompanies.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="m-0! text-sm text-(--text-default)">
+                      Reporting lines to the CEO for {previewOrgCompanies.length} {previewOrgCompanies.length === 1 ? 'company' : 'companies'}. Mapped candidates are highlighted.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewExpandAllOrgs(prev => !prev)}
+                      className="phx-btn shrink-0"
+                      data-variant="secondary"
+                      data-size="sm"
+                    >
+                      {previewExpandAllOrgs ? 'Show one company at a time' : 'Show all companies'}
+                    </button>
                   </div>
-                </>
-              )}
-
-              {/* VIEW 2: DEDICATED COMPANY ORG CHARTS PREVIEW */}
-              {previewTab === 'orgcharts' && (
-                <div className="space-y-6">
-                  <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="text-[10px] font-bold text-purple-700 uppercase tracking-widest flex items-center gap-1.5">
-                        <Network className="w-3.5 h-3.5" />
-                        EXECUTIVE PRESENTATION VIEW
-                      </div>
-                      <h3 className="font-extrabold text-slate-900 text-xl mt-0.5">
-                        Target Enterprise Organizational Hierarchies
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Examine complete reporting lines to Chief Executive Officer and senior functional benches for {previewOrgCompanies.length} target enterprises.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewExpandAllOrgs(prev => !prev)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer flex items-center gap-1.5"
-                      >
-                        <Layers className="w-3.5 h-3.5 text-purple-600" />
-                        <span>{previewExpandAllOrgs ? 'Tabbed Company View' : 'Expand All Org Charts'}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <CompanyOrgChartViewer 
-                    companies={previewOrgCompanies} 
-                    showAllMode={previewExpandAllOrgs}
-                  />
+                  <CompanyOrgChartViewer companies={previewOrgCompanies} showAllMode={previewExpandAllOrgs} />
                 </div>
               )}
-
-              {/* VIEW 3: DEDICATED MATRIX PREVIEW */}
-              {previewTab === 'matrix' && (
-                <div className="space-y-6">
-                  {marketMapData.tiers.map(tier => {
-                    const comps = shownCompanies.filter(c => c.tier === tier.tierId);
-                    if (comps.length === 0) return null;
-
-                    return (
-                      <div key={tier.tierId} className="bg-white rounded-xl border border-slate-200 p-6 shadow-xs space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                          <div>
-                            <h4 className="font-bold text-slate-900 text-base">{tier.name}</h4>
-                            <p className="text-xs text-slate-500 mt-0.5">{tier.description}</p>
-                          </div>
-                          <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200">
-                            {comps.length} Companies
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {comps.map(comp => (
-                            <div key={comp.id} className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-slate-900 text-sm">{comp.name}</span>
-                                <span className={cn(
-                                  "text-[10px] font-semibold px-2 py-0.5 rounded",
-                                  comp.poachStatus === 'Clear Target' ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-                                  )}>
-                                  {comp.poachStatus}
-                                </span>
-                              </div>
-                              <div className="text-xs text-slate-500">
-                                {comp.stage} · {comp.headquarters}
-                              </div>
-                              <div className="text-[11px] text-slate-600 bg-white p-2 rounded border border-slate-200/80">
-                                <span className="font-semibold text-slate-700">Rationale: </span>
-                                {comp.strategicRationale}
-                              </div>
-
-                              {comp.executives.length > 0 && (
-                              <div className="space-y-1.5 pt-1">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Calibrated Leaders</span>
-                                {comp.executives.map(e => (
-                                  <div key={e.id} className="flex items-center justify-between text-xs py-1 px-2 rounded bg-white border border-slate-200/60">
-                                    <div>
-                                      <span className="font-semibold text-slate-800">{e.name}</span>
-                                      <span className="text-[11px] text-slate-500 ml-1.5">({e.role})</span>
-                                    </div>
-                                    <span className="phx-tag shrink-0">EMI {e.mobilityScore}</span>
-                                  </div>
-                                ))}
-                              </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Confidential Disclaimer */}
-              <div className="text-center text-[11px] text-slate-400 py-4 border-t border-slate-200">
-                STRICTLY CONFIDENTIAL · Prepared by {marketMapData.leadRecruiter} for the Search Committee and Board of Directors. Do not distribute without authorization.
-              </div>
             </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
-            {/* Modal Footer */}
-            <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <span className="text-xs text-slate-500">
-                Export options: Shareable Presentation URL, PDF Dossier (with Org Charts), or CSV Spreadsheet.
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleDownloadCsv}
-                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Download CSV</span>
-                </button>
-                <button
-                  onClick={handlePrintPdf}
-                  className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print to PDF</span>
-                </button>
-                <button
-                  onClick={() => setIsPreviewOpen(false)}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Close Preview
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ExportMarketMapModal
+        isOpen={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        defaultName={`${project.title} market map`}
+        companyCount={selectedCompanyIds.size}
+        candidateCount={selectedExecIds.size}
+        onExport={handleExport}
+      />
 
       {/* ========================================================================= */}
       {/* 6. ADD TARGET COMPANY MODAL */}

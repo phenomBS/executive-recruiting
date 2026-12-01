@@ -436,7 +436,7 @@ export function AddTargetCompanyModal({ isOpen, onOpenChange, project, projectCo
               type="button"
               aria-pressed={mode === 'create'}
               onClick={() => switchMode('create')}
-              className="ml-auto bg-transparent border-0 cursor-pointer text-sm"
+              className="ml-auto shrink-0 whitespace-nowrap bg-transparent border-0 cursor-pointer text-sm"
               style={{ color: 'var(--text-subtle)', fontWeight: 400, textDecoration: mode === 'create' ? 'underline' : 'none', padding: '12px 0' }}
             >
               Create new
