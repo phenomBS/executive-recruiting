@@ -32,6 +32,8 @@ import { getProjectTargetCompanies } from '../data/projectTargetCompanies';
 import { ProjectRelationshipsTab } from './tabs/ProjectRelationshipsTab';
 import { ProjectMarketMapTab } from './tabs/ProjectMarketMapTab';
 import { ProjectParametersModal } from './ProjectParametersModal';
+import { calibrationRequirements, resolveProjectIntelligence } from '../lib/calibrationBaseline';
+import { INDUSTRY_SCOPE_OPTIONS, TITLE_SCOPE_OPTIONS } from '../lib/hireDifficulty';
 import { useRouter } from '../context/RouterContext';
 import { RoleMarketCalibrationTab } from './roles/RoleMarketCalibrationTab';
 import {
@@ -118,6 +120,9 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
   ];
 
   const params = project.parameters;
+  const calibrationIntel = useMemo(() => resolveProjectIntelligence(project), [project]);
+  const calibrationReqs = calibrationRequirements(params, calibrationIntel);
+  const calibrationFilters = calibrationIntel.talentPool.interactiveFilters.filter(f => calibrationReqs.requirementIds.includes(f.id));
 
   // Market Calibration is an intake-prep aid: the Overview card shows only while the project is Open,
   // but the Market Calibration tab is always available.
@@ -473,6 +478,45 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
                         </div>
                       </div>
 
+                      {/* Block 6: Market Calibration requirements */}
+                      <div className="pt-5 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-md bg-(--bg-brand-secondary-subtle) text-(--text-brand-secondary-default) font-semibold text-sm flex items-center justify-center">6</span>
+                            <h4 className="m-0! text-sm! leading-6! font-semibold text-(--text-strong)">Market Calibration Requirements</h4>
+                          </div>
+                          <span className="phx-tag">Baseline for Market Calibration</span>
+                        </div>
+                        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-(--bg-neutral-soft) p-3.5 rounded-lg border border-(--border-light) text-sm m-0">
+                          {[
+                            ['Target base budget', `${((params?.targetBaseSalary || 380000) / 1000).toFixed(0)}K`],
+                            ['Work model', params?.workModel === 'Remote' ? 'Remote' : params?.workModel === 'On-Site' ? '5 days on-site' : `Hybrid, ${params?.hybridDaysPerWeek ?? 3} days on-site`],
+                            ['Relocation', params?.relocationWillingness ? 'Open to relocation' : 'Local candidates only'],
+                            ['Primary metro', params?.targetMetropolitanMarkets?.[0] || 'Any major hub'],
+                            ['Title match', TITLE_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.titleScope)?.label ?? ''],
+                            ['Industry background', INDUSTRY_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.industryScope)?.label ?? ''],
+                            ['Minimum years in seat', `${calibrationReqs.minYearsInSeat} years`],
+                          ].map(([label, value]) => (
+                            <div key={label}>
+                              <dt className="text-sm text-(--text-default)">{label}</dt>
+                              <dd className="m-0 font-semibold text-(--text-strong)">{value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <div className="text-sm">
+                          <div className="text-(--text-default) mb-1">Hiring manager must-haves</div>
+                          {calibrationFilters.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {calibrationFilters.map(f => (
+                                <span key={f.id} className="phx-tag" title={f.description}>{f.label}</span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-(--text-default)">No must-have requirements. The search is open to every qualified executive.</span>
+                          )}
+                        </div>
+                      </div>
+
                     </div>
                   </div>
                </div>
@@ -535,7 +579,7 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
           )}
 
           {activeTab === 'market-calibration' && (
-            <RoleMarketCalibrationTab key={project.id} project={project} />
+            <RoleMarketCalibrationTab key={project.id} project={project} onUpdateProject={onUpdateProject} />
           )}
 
           {activeTab === 'target-companies' && (

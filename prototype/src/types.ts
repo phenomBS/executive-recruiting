@@ -199,6 +199,16 @@ export type ProjectParameters = {
   maxNoticePeriodTolerance: string;
   confidentialityProtocol?: string;
 
+  // 6. Market Calibration requirements (the intake baseline the Market Calibration tab and brief start from)
+  /** How strictly the title must match: exact, equivalents, or including step-ups */
+  titleScope?: 'exact' | 'equivalents' | 'stepups';
+  /** How broad the industry background may be */
+  industryScope?: 'any' | 'peer' | 'subvertical';
+  /** Minimum years in a comparable seat */
+  minYearsInSeat?: number;
+  /** Ids of the hiring manager's must-have requirements that narrow the talent pool */
+  mustHaveRequirementIds?: string[];
+
   /** Ideal company to source from. Named companies live on the Companies tab. */
   companyProfile?: CompanyProfile;
 };

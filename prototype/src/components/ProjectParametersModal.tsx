@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Switch from '@radix-ui/react-switch';
 import { 
@@ -15,7 +15,8 @@ import {
   AlertCircle,
   HelpCircle,
   Building2,
-  Users
+  Users,
+  SlidersHorizontal
 } from 'lucide-react';
 import { Project, ProjectParameters, ProjectRoleLevel, ProjectWorkModel } from '../types';
 import type { SearchAgentDraft } from '../lib/searchAgentDraft';
@@ -37,6 +38,8 @@ import {
   REVENUE_BANDS,
 } from '../lib/companyProfile';
 import type { CompanyProfile } from '../types';
+import { calibrationRequirements, resolveProjectIntelligence } from '../lib/calibrationBaseline';
+import { INDUSTRY_SCOPE_OPTIONS, TITLE_SCOPE_OPTIONS } from '../lib/hireDifficulty';
 
 interface ProjectParametersModalProps {
   isOpen: boolean;
@@ -165,6 +168,39 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
     project?.parameters?.companyProfile ?? EMPTY_COMPANY_PROFILE
   );
 
+  // Block 8: Market Calibration requirements (the baseline the Market Calibration tab starts from)
+  type CalibState = {
+    titleScope: NonNullable<ProjectParameters['titleScope']>;
+    industryScope: NonNullable<ProjectParameters['industryScope']>;
+    minYearsInSeat: number;
+    /** null until the recruiter edits the list; then the saved must-have ids */
+    requirementIds: string[] | null;
+  };
+  const fromParams = (p?: ProjectParameters): CalibState => ({
+    titleScope: p?.titleScope ?? 'equivalents',
+    industryScope: p?.industryScope ?? 'peer',
+    minYearsInSeat: p?.minYearsInSeat ?? 5,
+    requirementIds: p?.mustHaveRequirementIds ?? null,
+  });
+  const [calib, setCalib] = useState<CalibState>(() => fromParams(project?.parameters));
+  const intel = useMemo(
+    () =>
+      resolveProjectIntelligence({
+        id: project?.id ?? 'new-project',
+        title: project?.title || title || 'Executive Search',
+        company: project?.company || company || undefined,
+        sourceRoleId: project?.sourceRoleId ?? (sourceRoleId || undefined),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project?.id, project?.sourceRoleId, sourceRoleId]
+  );
+  const requirementIds = calib.requirementIds ?? calibrationRequirements(undefined, intel).requirementIds;
+  const toggleRequirement = (id: string) =>
+    setCalib(c => {
+      const current = c.requirementIds ?? calibrationRequirements(undefined, intel).requirementIds;
+      return { ...c, requirementIds: current.includes(id) ? current.filter(x => x !== id) : [...current, id] };
+    });
+
   const setProfile = (patch: Partial<CompanyProfile>) => setCompanyProfile(prev => ({ ...prev, ...patch }));
   const toggleProfileValue = (key: 'industries' | 'ownership' | 'headquarters', value: string) => {
     setCompanyProfile(prev => {
@@ -206,7 +242,9 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
         setConfidentialityProtocol(project.parameters.confidentialityProtocol || 'Named Enterprise Search');
         setCompanyProfile(project.parameters.companyProfile ?? EMPTY_COMPANY_PROFILE);
       }
+      setCalib(fromParams(project.parameters));
     } else if (draft) {
+      setCalib(fromParams(draft.parameters));
       const prm = draft.parameters;
       setSourceRoleId('');
       setIncludeBench(false);
@@ -270,6 +308,7 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
       setMaxNoticePeriodTolerance('60 days');
       setConfidentialityProtocol('Named Enterprise Search');
       setCompanyProfile(EMPTY_COMPANY_PROFILE);
+      setCalib(fromParams());
       if (isOpen && initialRoleId) applyRole(initialRoleId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -308,6 +347,7 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
     setMaxNoticePeriodTolerance(prm.maxNoticePeriodTolerance);
     setConfidentialityProtocol(prm.confidentialityProtocol || 'Named Enterprise Search');
     setBenchSeed(draft.bench);
+    setCalib(fromParams());
     setIncludeBench(true);
   };
 
@@ -373,6 +413,10 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
       maxNoticePeriodTolerance,
       confidentialityProtocol,
       companyProfile,
+      titleScope: calib.titleScope,
+      industryScope: calib.industryScope,
+      minYearsInSeat: Number(calib.minYearsInSeat),
+      mustHaveRequirementIds: requirementIds,
     };
 
     const finalProject: Project = {
@@ -438,6 +482,7 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
               { id: 1, label: 'Role & Leveling', icon: Briefcase },
               { id: 2, label: 'Compensation', icon: DollarSign },
               { id: 3, label: 'Scope & Scale', icon: Scale },
+              { id: 8, label: 'Market calibration', icon: SlidersHorizontal },
               { id: 4, label: 'Location & Work', icon: MapPin },
               { id: 5, label: 'Timeline & Notice', icon: Calendar }
             ].map(b => {
@@ -1122,13 +1167,83 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
             </div>
 
             {/* ================================================================= */}
+            {/* BLOCK 8: Market Calibration requirements */}
+            {/* ================================================================= */}
+            <div id="block-8" className="bg-white rounded-2xl border border-(--border-light) p-5 space-y-4">
+              <div className="border-b border-(--border-faint) pb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md flex items-center justify-center text-sm font-bold shrink-0" style={{ background: 'var(--bg-brand-secondary-subtle)', color: 'var(--text-brand-secondary-default)' }}>
+                    5
+                  </div>
+                  <div>
+                    <h3 className="m-0! text-base! leading-6! font-bold text-(--text-strong)">Market calibration requirements</h3>
+                    <p className="text-sm text-(--text-default) m-0!">
+                      These requirements, with your budget and work model, are the baseline for the Market Calibration tab and brief.
+                    </p>
+                  </div>
+                </div>
+                <span className="phx-tag shrink-0">Calibration baseline</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="phx-label" htmlFor="calib-title-scope">Title match</label>
+                  <select id="calib-title-scope" value={calib.titleScope} onChange={e => setCalib(c => ({ ...c, titleScope: e.target.value as CalibState['titleScope'] }))}>
+                    {TITLE_SCOPE_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                  </select>
+                  <span className="text-sm text-(--text-subtle) mt-1 block">{TITLE_SCOPE_OPTIONS.find(o => o.id === calib.titleScope)?.description}</span>
+                </div>
+                <div>
+                  <label className="phx-label" htmlFor="calib-industry-scope">Industry background</label>
+                  <select id="calib-industry-scope" value={calib.industryScope} onChange={e => setCalib(c => ({ ...c, industryScope: e.target.value as CalibState['industryScope'] }))}>
+                    {INDUSTRY_SCOPE_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                  </select>
+                  <span className="text-sm text-(--text-subtle) mt-1 block">{INDUSTRY_SCOPE_OPTIONS.find(o => o.id === calib.industryScope)?.description}</span>
+                </div>
+                <div>
+                  <label className="phx-label" htmlFor="calib-min-years">Minimum years in a comparable seat</label>
+                  <input
+                    id="calib-min-years"
+                    type="number"
+                    min={0}
+                    max={20}
+                    value={calib.minYearsInSeat}
+                    onChange={e => setCalib(c => ({ ...c, minYearsInSeat: Number(e.target.value) }))}
+                    className="w-full"
+                  />
+                  <span className="text-sm text-(--text-subtle) mt-1 block">Longer requirements shrink the talent pool.</span>
+                </div>
+              </div>
+
+              <fieldset className="border-0 p-0 m-0">
+                <legend className="phx-label">Hiring manager must-have requirements</legend>
+                <p className="text-sm text-(--text-default) m-0! mb-2">Each requirement you check narrows the pool of executives who qualify.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {intel.talentPool.interactiveFilters.map(f => {
+                    const checked = requirementIds.includes(f.id);
+                    return (
+                      <label key={f.id} className="flex items-start gap-3 rounded-lg border border-(--border-light) p-3 cursor-pointer">
+                        <input type="checkbox" checked={checked} onChange={() => toggleRequirement(f.id)} className="mt-1 w-4 h-4 accent-(--color-secondary-200)" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-(--text-strong)">{f.label}</span>
+                          <span className="block text-sm text-(--text-default)">{f.description}</span>
+                          <span className="block text-sm text-(--text-subtle)">Narrows the pool by about {Math.abs(f.impactPercent)}%</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </div>
+
+            {/* ================================================================= */}
             {/* BLOCK 4: Location & Work Model */}
             {/* ================================================================= */}
             <div id="block-4" className="bg-white rounded-2xl border border-(--border-light) p-5 space-y-4">
               <div className="border-b border-(--border-faint) pb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-md flex items-center justify-center text-sm font-bold shrink-0" style={{ background: 'var(--bg-brand-secondary-subtle)', color: 'var(--text-brand-secondary-default)' }}>
-                    5
+                    6
                   </div>
                   <div>
                     <h3 className="m-0! text-base! leading-6! font-bold text-(--text-strong)">Location & Work Model</h3>
@@ -1257,7 +1372,7 @@ export function ProjectParametersModal({ isOpen, onOpenChange, project, onSave, 
               <div className="border-b border-(--border-faint) pb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-md flex items-center justify-center text-sm font-bold shrink-0" style={{ background: 'var(--bg-brand-secondary-subtle)', color: 'var(--text-brand-secondary-default)' }}>
-                    6
+                    7
                   </div>
                   <div>
                     <h3 className="m-0! text-base! leading-6! font-bold text-(--text-strong)">Timeline & Operational Constraints</h3>

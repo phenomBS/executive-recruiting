@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { RoleSuccessionItem, initialRolesSuccessionData } from '../../data/rolesSuccessionData';
-import { getSearchIntelligenceForRole, getSearchIntelligenceForProject, SearchIntelligenceData } from '../../data/projectSearchIntelligenceData';
+import React, { useEffect, useMemo, useState } from 'react';
+import { RoleSuccessionItem } from '../../data/rolesSuccessionData';
+import { getSearchIntelligenceForRole, SearchIntelligenceData } from '../../data/projectSearchIntelligenceData';
+import { applyParameters, resolveProjectIntelligence, scenarioFromParameters } from '../../lib/calibrationBaseline';
+import { ProjectParametersModal } from '../ProjectParametersModal';
 import type { Project } from '../../types';
 import { downloadBlob } from '../../lib/simplePdf';
 import { buildCalibrationBriefPdf } from '../../lib/calibrationBriefPdf';
@@ -14,6 +16,7 @@ import {
   Info,
   Download,
   Check,
+  Edit3,
 } from 'lucide-react';
 import { IntakeMeetingModal } from '../IntakeMeetingModal';
 import { CalibrationScenario, computeDifficulty, getCompetitionSnapshot, initialScenario } from '../../lib/hireDifficulty';
@@ -23,23 +26,31 @@ import { ExecutiveScorecard, ScarcityCalculator, CompensationEquity, HuntingGrou
 interface RoleMarketCalibrationTabProps {
   role?: RoleSuccessionItem;
   project?: Project;
+  /** Projects tab: saves edits made to the requirements (same editor as the Overview tab) */
+  onUpdateProject?: (project: Project) => void;
 }
 
-export function RoleMarketCalibrationTab({ role, project }: RoleMarketCalibrationTabProps) {
-  // Projects created from a tracked role reuse that role's calibration benchmarks
-  const sourceRole = project?.sourceRoleId
-    ? initialRolesSuccessionData.find(r => r.id === project.sourceRoleId)
-    : undefined;
-  const data: SearchIntelligenceData = sourceRole
-    ? { ...getSearchIntelligenceForRole(sourceRole), projectId: project!.id }
-    : project
-      ? getSearchIntelligenceForProject(project.id, project.title, project.company)
-      : getSearchIntelligenceForRole(role as RoleSuccessionItem);
+export function RoleMarketCalibrationTab({ role, project, onUpdateProject }: RoleMarketCalibrationTabProps) {
+  // The Project Overview is the source of truth: its budget, work model and requirements are the intake baseline.
+  // Projects created from a tracked role reuse that role's market benchmarks.
+  const data: SearchIntelligenceData = useMemo(
+    () =>
+      project
+        ? applyParameters(resolveProjectIntelligence(project), project.parameters)
+        : getSearchIntelligenceForRole(role as RoleSuccessionItem),
+    [project, role]
+  );
 
   // One scenario drives the scorecard, scarcity calculator, compensation check and the PDF brief.
-  const baseline = useMemo(() => initialScenario(data), [data.projectId, data.roleTitle]);
+  const baseline = useMemo(
+    () => (project ? scenarioFromParameters(data, project.parameters) : initialScenario(data)),
+    [data, project]
+  );
   const competition = useMemo(() => getCompetitionSnapshot(data), [data.projectId, data.roleTitle]);
   const [scenario, setScenario] = useState<CalibrationScenario>(baseline);
+  // When the Overview requirements change, the new baseline replaces any what-if exploration.
+  useEffect(() => setScenario(baseline), [baseline]);
+  const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   const [equityMultiple, setEquityMultiple] = useState<number>(3);
   const result = useMemo(() => computeDifficulty(data, scenario, competition), [data, scenario, competition]);
   const baselineResult = useMemo(() => computeDifficulty(data, baseline, competition), [data, baseline, competition]);
@@ -72,6 +83,15 @@ export function RoleMarketCalibrationTab({ role, project }: RoleMarketCalibratio
         onDownload={handleDownloadReport}
       />
 
+      {project && (
+        <ProjectParametersModal
+          isOpen={showRequirementsModal}
+          onOpenChange={setShowRequirementsModal}
+          project={project}
+          onSave={updated => onUpdateProject?.(updated)}
+        />
+      )}
+
       {showIntakeModal && (
         <IntakeMeetingModal onClose={() => setShowIntakeModal(false)} />
       )}
@@ -92,6 +112,12 @@ export function RoleMarketCalibrationTab({ role, project }: RoleMarketCalibratio
         </div>
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {project && onUpdateProject && (
+            <button type="button" onClick={() => setShowRequirementsModal(true)} className="phx-btn" data-variant="secondary" data-size="sm">
+              <Edit3 className="w-4 h-4" aria-hidden="true" />
+              Edit requirements
+            </button>
+          )}
           <button type="button" onClick={() => setShowDownloadModal(true)} className="phx-btn" data-variant="secondary" data-size="sm">
             {downloaded ? <Check className="w-4 h-4" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
             Download calibration brief (PDF)

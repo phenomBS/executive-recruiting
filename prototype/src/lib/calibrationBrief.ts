@@ -78,10 +78,10 @@ export function buildKpis(
     {
       id: 'tam',
       label: 'Total Addressable Market',
-      value: data.talentPool.baselineTAM.toLocaleString(),
-      unit: 'Active Executives',
-      sub: `${result.pool.toLocaleString()} remain after current requirements`,
-      tone: data.talentPool.baselineTAM >= 500 ? 'good' : data.talentPool.baselineTAM >= 150 ? 'warn' : 'bad',
+      value: result.pool.toLocaleString(),
+      unit: 'Executives meet requirements',
+      sub: `of ${data.talentPool.baselineTAM.toLocaleString()} total addressable executives`,
+      tone: result.pool >= 500 ? 'good' : result.pool >= 50 ? 'warn' : 'bad',
     },
     {
       id: 'demand',

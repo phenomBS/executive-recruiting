@@ -221,23 +221,24 @@ function drawDial(cv: Canvas, cx: number, cy: number, R: number, score: number, 
     const a = Math.PI * (1 - (s - 1) / 9);
     const r1 = R - 10;
     const r2 = R - 14;
-    cv.line(cx + r1 * Math.cos(a), cy - r1 * Math.sin(a), cx + r2 * Math.cos(a), cy - r2 * Math.sin(a), hex('#8c90b3'), 0.6);
+    cv.line(cx + r1 * Math.cos(a), cy - r1 * Math.sin(a), cx + r2 * Math.cos(a), cy - r2 * Math.sin(a), C.muted, 0.6);
   }
   // needle
   const f = (Math.min(10, Math.max(1, score)) - 1) / 9;
   const na = Math.PI * (1 - f);
-  cv.line(cx, cy, cx + (R - 18) * Math.cos(na), cy - (R - 18) * Math.sin(na), C.white, 2.2, 1);
-  cv.circle(cx, cy, 5.5, { fill: C.white });
-  cv.circle(cx, cy, 2.2, { fill: C.navy });
+  cv.line(cx, cy, cx + (R - 18) * Math.cos(na), cy - (R - 18) * Math.sin(na), C.ink, 2.2, 1);
+  cv.circle(cx, cy, 5.5, { fill: C.ink });
+  cv.circle(cx, cy, 2.2, { fill: C.white });
 
-  cv.text(cx, cy + 31, score.toFixed(1), 26, { bold: true, color: C.white, align: 'center' });
-  cv.text(cx + 28, cy + 31, '/ 10', 8, { color: hex('#b9bce0') });
+  // Dark text on a white card, with a softly tinted status chip, so nothing sits dark on dark.
+  cv.text(cx, cy + 31, score.toFixed(1), 26, { bold: true, color: C.ink, align: 'center' });
+  cv.text(cx + 28, cy + 31, '/ 10', 8, { color: C.muted });
   const chipW = textWidth(toWinAnsi(label.toUpperCase()), 8, true) + 18;
-  cv.rrect(cx - chipW / 2, cy + 36, chipW, 15, 7.5, { fill: dialColor(f) });
-  cv.text(cx, cy + 46.5, label.toUpperCase(), 8, { bold: true, color: C.navy, align: 'center' });
+  cv.rrect(cx - chipW / 2, cy + 36, chipW, 15, 7.5, { fill: mix(dialColor(f), C.white, 0.78), stroke: dialColor(f), lw: 0.8 });
+  cv.text(cx, cy + 46.5, label.toUpperCase(), 8, { bold: true, color: C.ink, align: 'center' });
 
-  cv.text(cx - R - 6, cy + 14, '1 Easy', 7, { color: hex('#b9bce0') });
-  cv.text(cx + R + 6, cy + 14, '10 Very Difficult', 7, { color: hex('#b9bce0'), align: 'right' });
+  cv.text(cx - R - 6, cy + 14, '1 Easy', 7, { color: C.muted });
+  cv.text(cx + R + 6, cy + 14, '10 Very Difficult', 7, { color: C.muted, align: 'right' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -289,10 +290,8 @@ export function drawCalibrationBrief(model: BriefModel, options: BriefOptions = 
     const iw = clientLogo.width * scale;
     const ih = clientLogo.height * scale;
     cv.image(logoX + (logoW - iw) / 2, logoTop + (logoH - ih) / 2, iw, ih);
-  } else {
-    cv.rrect(logoX, logoTop, logoW, logoH, 5, { stroke: hex('#6f73a8'), lw: 0.8, dash: [3, 2.5] });
-    cv.text(logoX + logoW / 2, logoTop + logoH / 2 + 2.5, 'CLIENT LOGO', 7.5, { bold: true, color: hex('#8f93c4'), align: 'center' });
   }
+  // With no client logo the header simply has no logo area: no placeholder box is drawn.
 
   const title = options.title?.trim() || `Executive Search Calibration Brief: ${data.roleTitle}`;
   const titleLines = wrap(toWinAnsi(title), 15, true, 440);
@@ -310,8 +309,8 @@ export function drawCalibrationBrief(model: BriefModel, options: BriefOptions = 
   const rowA = 86;
   const dialW = 252;
   const rowAH = 160;
-  cv.rrect(M, rowA, dialW, rowAH, 6, { fill: C.navy });
-  cv.text(M + 12, rowA + 15, 'HIRING DIFFICULTY SCORE', 7.5, { bold: true, color: hex('#a391f2') });
+  card(cv, M, rowA, dialW, rowAH);
+  cv.text(M + 12, rowA + 15, 'HIRING DIFFICULTY SCORE', 7.5, { bold: true, color: C.indigo });
   drawDial(cv, M + dialW / 2, rowA + 104, 70, result.score, result.label);
 
   const rightX = M + dialW + 10;

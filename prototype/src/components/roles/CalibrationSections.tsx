@@ -178,7 +178,7 @@ export function DifficultyDial({ score, label, tone }: { score: number; label: s
       <circle cx={CX} cy={CY} r={3} fill="var(--bg-default)" />
       <text x={CX - R - 10} y={CY + 18} fontSize="9" fontWeight="600" fill="var(--text-default)" textAnchor="start">1 · Easy</text>
       <text x={CX + R + 10} y={CY + 18} fontSize="9" fontWeight="600" fill="var(--text-default)" textAnchor="end">10 · Very Difficult</text>
-      <text x={CX} y={CY + 40} fontSize="30" fontWeight="800" fill={TONE[tone].color} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <text x={CX} y={CY + 40} fontSize="30" fontWeight="800" fill="var(--text-strong)" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {score.toFixed(1)}
       </text>
       <text x={CX + 40} y={CY + 40} fontSize="10" fill="var(--text-default)">/ 10</text>
@@ -215,7 +215,7 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
         <div className="rounded-2xl border p-5 flex flex-col items-center text-center" style={{ background: 'var(--bg-default)', borderColor: 'var(--border-light)' }}>
           <div className={eyebrow}>Hiring Difficulty Dial</div>
           <DifficultyDial score={result.score} label={result.label} tone={result.tone} />
-          <div className="mt-1 px-3 py-1 rounded-full text-xs font-semibold border bg-(--bg-default)" style={{ color: t.color, borderColor: t.border }} aria-live="polite">
+          <div className="mt-1 px-3 py-1 rounded-full text-sm font-semibold border text-(--text-strong)" style={{ background: t.soft, borderColor: t.border }} aria-live="polite">
             {result.label}
           </div>
           {Math.abs(delta) >= 0.1 && (
