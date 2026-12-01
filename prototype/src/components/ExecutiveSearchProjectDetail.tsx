@@ -155,11 +155,9 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
       />
 
       {toastMessage && (
-        <div role="status" className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-slideUp">
-          <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white">
-            <Check className="w-4 h-4 stroke-[3]" />
-          </div>
-          <span className="text-sm font-semibold">{toastMessage}</span>
+        <div role="status" className="phx-feedback fixed bottom-6 right-6 z-50 flex items-center gap-3 shadow-lg" data-tone="success">
+          <Check className="w-4 h-4" aria-hidden="true" />
+          <span>{toastMessage}</span>
         </div>
       )}
 
@@ -224,6 +222,9 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
               </div>
 
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto">
+                <button type="button" className="phx-btn" data-variant="secondary" onClick={() => setShowSettingsModal(true)}>
+                  <Edit3 className="w-4 h-4" aria-hidden="true" /> Edit project
+                </button>
                 <button type="button" className="phx-btn" data-variant="primary" onClick={() => setShowSearchBookModal(true)}>
                   Generate candidate slate
                 </button>
@@ -259,321 +260,143 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
       <div className="flex-1 p-8">
         <div className="max-w-[1400px] mx-auto h-full">
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-               <div className="lg:col-span-2 space-y-6">
-                  {/* Search Strategy & Overview */}
-                  <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-3">
-                      <div className="flex items-center gap-2">
-                        <Briefcase className="w-5 h-5 text-purple-600" />
-                        <h3 className="text-base font-bold text-slate-900">Search Strategy & Retained Mandate</h3>
-                      </div>
-                      <button
-                        onClick={() => setShowSettingsModal(true)}
-                        className="text-xs font-semibold text-purple-600 hover:text-purple-800 flex items-center gap-1 cursor-pointer bg-purple-50 px-2.5 py-1 rounded-md border border-purple-100"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Edit Parameters
-                      </button>
-                    </div>
-                    <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
-                      {project.description || 'Targeting exceptional executive leadership to drive organizational transformation and scaling.'}
-                    </p>
-                  </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 space-y-6">
+                <OverviewCard title="Search strategy & retained mandate" icon={Briefcase}>
+                  <p className="m-0 text-sm text-(--text-default) leading-relaxed">
+                    {project.description || 'Targeting exceptional executive leadership to drive organizational transformation and scaling.'}
+                  </p>
+                </OverviewCard>
 
-                  <TargetCompanyProfileCard
-                    profile={params?.companyProfile}
-                    onEdit={() => setShowSettingsModal(true)}
-                  />
+                <TargetCompanyProfileCard profile={params?.companyProfile} />
 
-                  {/* The Six Core Parameter Blocks Overview */}
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div className="p-5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900">Configured Search Parameter Blocks</h3>
-                        <p className="text-xs text-slate-500">Autonomous agent scoring rules & calibration baselines.</p>
-                      </div>
-                      <button
-                        onClick={() => setShowSettingsModal(true)}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Sliders className="w-3.5 h-3.5" /> Configure All Blocks
-                      </button>
-                    </div>
-
-                    <div className="p-6 space-y-6 divide-y divide-slate-100">
-                      
-                      {/* Block 1: Role & Leveling Baseline */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center">1</span>
-                            <h4 className="m-0! text-xs! leading-6! font-bold text-slate-900 uppercase tracking-wider">Role & Leveling Baseline</h4>
-                          </div>
-                          <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                            Feeds CMA Step-Up Delta & Master Graph
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Primary Title</span>
-                            <span className="font-bold text-slate-800">{params?.primaryTitle || project.title}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Role Level</span>
-                            <span className="font-bold text-blue-700">{params?.roleLevel || 'Vice President'}</span>
-                          </div>
-                          <div className="col-span-2">
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Functional Domain</span>
-                            <span className="font-medium text-slate-700">{params?.functionalDomain || 'Enterprise SaaS'}</span>
-                          </div>
-                        </div>
-
-                        {params?.equivalentTitles && params.equivalentTitles.length > 0 && (
-                          <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                            <span className="text-[11px] text-slate-400 font-semibold">Equivalent Titles:</span>
-                            {params.equivalentTitles.map(eq => (
-                              <span key={eq} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[11px]">
-                                {eq}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        {params?.domainKeywords && params.domainKeywords.length > 0 && (
-                          <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                            <span className="text-[11px] text-slate-400 font-semibold">Tech & Domain Tags:</span>
-                            {params.domainKeywords.map(kw => (
-                              <span key={kw} className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-medium">
-                                {kw}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Block 2: Compensation & Financial Framework */}
-                      <div className="pt-5 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">2</span>
-                            <h4 className="m-0! text-xs! leading-6! font-bold text-slate-900 uppercase tracking-wider">Compensation & Financial Framework</h4>
-                          </div>
-                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            Feeds SFA Compensation Parity
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Target Base (Midpoint)</span>
-                            <span className="font-bold text-slate-900">${((params?.targetBaseSalary || 380000) / 1000).toFixed(0)}K Base</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Max Base Budget</span>
-                            <span className="font-bold text-slate-900">${((params?.maxBaseBudget || 450000) / 1000).toFixed(0)}K Ceiling</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Variable / OTE</span>
-                            <span className="font-medium text-slate-700">{params?.variableOTE || 'N/A'}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Max Total Package</span>
-                            <span className="font-bold text-rose-700">${((params?.maxTotalCompensationCeiling || 680000) / 1000).toFixed(0)}K Max</span>
-                          </div>
-                        </div>
-                        {params?.equityGrantValue && (
-                          <div className="text-xs text-slate-600 flex items-center gap-2">
-                            <span className="text-slate-400 font-medium">Equity / LTI Grant:</span>
-                            <span className="font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-[11px]">
-                              {params.equityGrantValue}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Block 3: Scope & Scale Requirements */}
-                      <div className="pt-5 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center">3</span>
-                            <h4 className="m-0! text-xs! leading-6! font-bold text-slate-900 uppercase tracking-wider">Scope & Scale Requirements</h4>
-                          </div>
-                          <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
-                            Feeds CMA Scale Expansion
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Target Stage / Valuation</span>
-                            <span className="font-bold text-slate-800">{params?.targetCompanyStage || 'Scaleup'}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Required P&L Scope</span>
-                            <span className="font-bold text-slate-800">{params?.requiredPandLScope || '$20M+ P&L'}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Team / Headcount Scale</span>
-                            <span className="font-bold text-slate-800">{params?.teamHeadcountScale || '50+ headcount'}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Block 4: Location & Work Model */}
-                      <div className="pt-5 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-amber-100 text-amber-700 font-bold text-xs flex items-center justify-center">4</span>
-                            <h4 className="m-0! text-xs! leading-6! font-bold text-slate-900 uppercase tracking-wider">Location & Work Model</h4>
-                          </div>
-                          <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                            Feeds CMA Geo/Lifestyle Match
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Work Model Policy</span>
-                            <span className="font-bold text-slate-900">
-                              {params?.workModel || 'Hybrid'} {params?.hybridDaysPerWeek ? `(${params.hybridDaysPerWeek} Days/Wk)` : ''}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Relocation Policy</span>
-                            <span className="font-semibold text-emerald-700">
-                              {params?.relocationWillingness ? 'Open to Relocation Packages' : 'Strictly Local Candidates'}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Target Metro Markets</span>
-                            <span className="font-medium text-slate-700 truncate block">
-                              {params?.targetMetropolitanMarkets?.join(', ') || 'All Major Tech Hubs'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Block 5: Timeline & Operational Constraints */}
-                      <div className="pt-5 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center">5</span>
-                            <h4 className="m-0! text-xs! leading-6! font-bold text-slate-900 uppercase tracking-wider">Timeline & Operational Constraints</h4>
-                          </div>
-                          <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                            Feeds SFA Notice Period & Availability
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Target Start Date</span>
-                            <span className="font-bold text-slate-800">{params?.targetStartDate || 'Q4 2026'}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Max Notice / Garden Leave</span>
-                            <span className="font-bold text-slate-800">{params?.maxNoticePeriodTolerance || '60 days'}</span>
-                          </div>
-                          <div>
-                            <span className="text-[10px] text-slate-400 uppercase font-semibold block">Confidentiality Protocol</span>
-                            <span className="font-medium text-purple-700">{params?.confidentialityProtocol || 'Named Search'}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Block 6: Market Calibration requirements */}
-                      <div className="pt-5 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-(--bg-brand-secondary-subtle) text-(--text-brand-secondary-default) font-semibold text-sm flex items-center justify-center">6</span>
-                            <h4 className="m-0! text-sm! leading-6! font-semibold text-(--text-strong)">Market Calibration Requirements</h4>
-                          </div>
-                          <span className="phx-tag">Baseline for Market Calibration</span>
-                        </div>
-                        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-(--bg-neutral-soft) p-3.5 rounded-lg border border-(--border-light) text-sm m-0">
-                          {[
-                            ['Target base budget', `${((params?.targetBaseSalary || 380000) / 1000).toFixed(0)}K`],
-                            ['Work model', params?.workModel === 'Remote' ? 'Remote' : params?.workModel === 'On-Site' ? '5 days on-site' : `Hybrid, ${params?.hybridDaysPerWeek ?? 3} days on-site`],
-                            ['Relocation', params?.relocationWillingness ? 'Open to relocation' : 'Local candidates only'],
-                            ['Primary metro', params?.targetMetropolitanMarkets?.[0] || 'Any major hub'],
-                            ['Title match', TITLE_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.titleScope)?.label ?? ''],
-                            ['Industry background', INDUSTRY_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.industryScope)?.label ?? ''],
-                            ['Minimum years in seat', `${calibrationReqs.minYearsInSeat} years`],
-                          ].map(([label, value]) => (
-                            <div key={label}>
-                              <dt className="text-sm text-(--text-default)">{label}</dt>
-                              <dd className="m-0 font-semibold text-(--text-strong)">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        <div className="text-sm">
-                          <div className="text-(--text-default) mb-1">Hiring manager must-haves</div>
-                          {calibrationFilters.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {calibrationFilters.map(f => (
-                                <span key={f.id} className="phx-tag" title={f.description}>{f.label}</span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-(--text-default)">No must-have requirements. The search is open to every qualified executive.</span>
-                          )}
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-               </div>
-
-               <div className="space-y-6">
-                  {showCalibrationCard && (
-                    <div
-                      className="rounded-xl p-6 text-white shadow-sm border border-(--color-secondary-300)"
-                      style={{ background: 'linear-gradient(135deg, var(--color-secondary-400), var(--color-secondary-200))' }}
+                <OverviewCard
+                  title="Search parameters"
+                  icon={Sliders}
+                  description="The scoring rules and calibration baselines the search agent uses."
+                >
+                  <div className="divide-y divide-(--border-light)">
+                    <ParamSection
+                      title="Role & leveling"
+                      note="Feeds the step-up delta and the master graph search."
+                      fields={[
+                        ['Primary title', params?.primaryTitle || project.title],
+                        ['Role level', params?.roleLevel || 'Vice President'],
+                        ['Functional domain', params?.functionalDomain || 'Enterprise SaaS'],
+                      ]}
                     >
-                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-white/80 mb-3">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Intake calibration ready
-                      </div>
-                      <h3 className="text-lg font-bold mb-2 text-white">Pre-Intake Market Calibration</h3>
-                      <p className="text-xs leading-relaxed text-white/85 mb-5">
-                        Market compensation percentiles, talent pool scarcity TAM, and source company concentrations calibrated for this search.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('market-calibration')}
-                        className="w-full px-4 py-2.5 bg-white hover:bg-(--bg-brand-secondary-subtle) text-(--color-secondary-300) rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                      >
-                        View Market Calibration Tab <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                      {params?.equivalentTitles && params.equivalentTitles.length > 0 && (
+                        <TagRow label="Equivalent titles" items={params.equivalentTitles} />
+                      )}
+                      {params?.domainKeywords && params.domainKeywords.length > 0 && (
+                        <TagRow label="Tech & domain tags" items={params.domainKeywords} />
+                      )}
+                    </ParamSection>
 
-                  <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 className="font-bold text-slate-900 mb-4">Funnel Metrics</h3>
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500">Target Companies</span>
-                        <span className="font-bold text-slate-900">42</span>
+                    <ParamSection
+                      title="Compensation & financial framework"
+                      note="Feeds compensation parity and salary benchmarks."
+                      fields={[
+                        ['Target base (midpoint)', `$${((params?.targetBaseSalary || 380000) / 1000).toFixed(0)}K`],
+                        ['Max base budget', `$${((params?.maxBaseBudget || 450000) / 1000).toFixed(0)}K`],
+                        ['Variable / OTE', params?.variableOTE || 'Not specified'],
+                        ['Max total package', `$${((params?.maxTotalCompensationCeiling || 680000) / 1000).toFixed(0)}K`],
+                        ...(params?.equityGrantValue ? [['Equity / LTI grant', params.equityGrantValue] as [string, string]] : []),
+                      ]}
+                    />
+
+                    <ParamSection
+                      title="Scope & scale requirements"
+                      note="Feeds the scale expansion calculation."
+                      fields={[
+                        ['Target stage / valuation', params?.targetCompanyStage || 'Scaleup'],
+                        ['Required P&L scope', params?.requiredPandLScope || '$20M+ P&L'],
+                        ['Team / headcount scale', params?.teamHeadcountScale || '50+ headcount'],
+                      ]}
+                    />
+
+                    <ParamSection
+                      title="Location & work model"
+                      note="Feeds the geography and lifestyle match."
+                      fields={[
+                        ['Work model', `${params?.workModel || 'Hybrid'}${params?.hybridDaysPerWeek ? ` (${params.hybridDaysPerWeek} days/week)` : ''}`],
+                        ['Relocation', params?.relocationWillingness ? 'Open to relocation packages' : 'Local candidates only'],
+                        ['Target metro markets', params?.targetMetropolitanMarkets?.join(', ') || 'All major tech hubs'],
+                      ]}
+                    />
+
+                    <ParamSection
+                      title="Timeline & operational constraints"
+                      note="Feeds notice period and availability."
+                      fields={[
+                        ['Target start date', params?.targetStartDate || 'Q4 2026'],
+                        ['Max notice / garden leave', params?.maxNoticePeriodTolerance || '60 days'],
+                        ['Confidentiality', params?.confidentialityProtocol || 'Named search'],
+                      ]}
+                    />
+
+                    <ParamSection
+                      title="Market calibration requirements"
+                      note="The baseline for the Market Calibration tab and brief."
+                      fields={[
+                        ['Target base budget', `$${((params?.targetBaseSalary || 380000) / 1000).toFixed(0)}K`],
+                        ['Work model', params?.workModel === 'Remote' ? 'Remote' : params?.workModel === 'On-Site' ? '5 days on-site' : `Hybrid, ${params?.hybridDaysPerWeek ?? 3} days on-site`],
+                        ['Relocation', params?.relocationWillingness ? 'Open to relocation' : 'Local candidates only'],
+                        ['Primary metro', params?.targetMetropolitanMarkets?.[0] || 'Any major hub'],
+                        ['Title match', TITLE_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.titleScope)?.label ?? ''],
+                        ['Industry background', INDUSTRY_SCOPE_OPTIONS.find(o => o.id === calibrationReqs.industryScope)?.label ?? ''],
+                        ['Minimum years in seat', `${calibrationReqs.minYearsInSeat} years`],
+                      ]}
+                    >
+                      <div className="text-sm">
+                        <div className="text-(--text-default) mb-1.5">Hiring manager must-haves</div>
+                        {calibrationFilters.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {calibrationFilters.map(f => (
+                              <span key={f.id} className="phx-tag" title={f.description}>{f.label}</span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-(--text-default)">No must-have requirements. The search is open to every qualified executive.</span>
+                        )}
                       </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500">Identified Candidates</span>
-                        <span className="font-bold text-slate-900">128</span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500">In Outreach</span>
-                        <span className="font-bold text-slate-900">45</span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500">Active Dialogues</span>
-                        <span className="font-bold text-slate-900">12</span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500">Presented</span>
-                        <span className="font-bold text-slate-900">3</span>
-                      </div>
-                    </div>
+                    </ParamSection>
                   </div>
-               </div>
+                </OverviewCard>
+              </div>
+
+              <div className="space-y-6">
+                {showCalibrationCard && (
+                  <OverviewCard title="Pre-intake market calibration" icon={Sparkles}>
+                    <p className="m-0 text-sm text-(--text-default) leading-relaxed mb-4">
+                      Market compensation percentiles, talent pool scarcity, and source company concentrations calibrated for this search.
+                    </p>
+                    <button type="button" onClick={() => setActiveTab('market-calibration')} className="phx-btn w-full justify-center" data-variant="secondary">
+                      View market calibration <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </OverviewCard>
+                )}
+
+                <OverviewCard title="Funnel metrics" icon={Users}>
+                  <dl className="m-0 divide-y divide-(--border-light)">
+                    {[
+                      ['Target companies', '42'],
+                      ['Identified candidates', '128'],
+                      ['In outreach', '45'],
+                      ['Active dialogues', '12'],
+                      ['Presented', '3'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-sm">
+                        <dt className="text-(--text-default)">{label}</dt>
+                        <dd className="m-0 font-semibold text-(--text-strong)">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </OverviewCard>
+              </div>
             </div>
           )}
-          
+
           {activeTab === 'market-map' && (
             <ProjectMarketMapTab project={project} />
           )}
@@ -606,12 +429,10 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
           )}
 
           {activeTab === 'nurture' && (
-            <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-4 py-20 bg-white rounded-xl border border-slate-200 shadow-sm">
-              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
-                <Target className="w-8 h-8 text-slate-400" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-700 capitalize">Executive Nurture Workspace</h3>
-              <p className="max-w-md text-center text-sm">Automated and high-touch executive nurture sequences for this mandate.</p>
+            <div className="flex flex-col items-center justify-center gap-3 py-20 rounded-2xl border border-(--border-light) bg-(--bg-default)">
+              <Target className="w-8 h-8 text-(--text-subtle)" aria-hidden="true" />
+              <h3 className="m-0! text-lg! font-semibold text-(--text-strong)">Executive nurture workspace</h3>
+              <p className="m-0 max-w-md text-center text-sm text-(--text-default)">Automated and high-touch executive nurture sequences for this mandate.</p>
             </div>
           )}
         </div>
@@ -620,7 +441,7 @@ export function ExecutiveSearchProjectDetail({ project, onBack, onUpdateProject 
   );
 }
 
-function TargetCompanyProfileCard({ profile, onEdit }: { profile?: CompanyProfile; onEdit: () => void }) {
+function TargetCompanyProfileCard({ profile }: { profile?: CompanyProfile }) {
   const rows: { label: string; value: string }[] = [
     { label: 'Industries', value: profile?.industries.join(', ') || '' },
     { label: 'Ownership', value: profile?.ownership.join(', ') || '' },
@@ -634,25 +455,97 @@ function TargetCompanyProfileCard({ profile, onEdit }: { profile?: CompanyProfil
   ];
   return (
     <div className="bg-(--bg-default) rounded-2xl border border-(--border-light) p-6">
-      <div className="flex items-start justify-between gap-4 mb-4">
+      <div className="flex items-start gap-3 mb-4">
+        <span className="flex items-center justify-center w-9 h-9 shrink-0 rounded-lg bg-(--bg-neutral-soft) border border-(--border-light)">
+          <Building2 className="w-5 h-5 text-(--icon-default)" aria-hidden="true" />
+        </span>
         <div>
-          <h3 className="m-0! text-base! leading-6! font-bold text-(--text-strong)">Target company profile</h3>
-          <p className="m-0! mt-1! text-sm text-(--text-default)">
+          <h3 className="m-0! text-lg! leading-7! font-semibold text-(--text-strong)">Target company profile</h3>
+          <p className="m-0 text-sm text-(--text-default)">
             The kind of company this search should source from. Named companies are on the Companies tab.
           </p>
         </div>
-        <button type="button" className="phx-btn shrink-0" data-variant="secondary" data-size="sm" onClick={onEdit}>
-          <Edit3 className="w-4 h-4" aria-hidden="true" /> Edit profile
-        </button>
       </div>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
         {rows.map(row => (
           <div key={row.label} className={row.label === 'What must be true' || row.label === 'Leave out' ? 'sm:col-span-2' : undefined}>
-            <dt className="text-sm font-semibold text-(--text-subtle)">{row.label}</dt>
-            <dd className="m-0 text-sm text-(--text-strong)">{row.value || 'Not specified'}</dd>
+            <dt className="text-sm text-(--text-default)">{row.label}</dt>
+            <dd className="m-0 text-sm font-semibold text-(--text-strong)">{row.value || 'Not specified'}</dd>
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Overview building blocks (Phenom design system)                      */
+/* ------------------------------------------------------------------ */
+
+function OverviewCard({
+  title,
+  icon: Icon,
+  description,
+  children,
+}: {
+  title: string;
+  icon: React.ElementType;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-(--bg-default) rounded-2xl border border-(--border-light) p-6">
+      <div className="flex items-start gap-3 mb-4">
+        <span className="flex items-center justify-center w-9 h-9 shrink-0 rounded-lg bg-(--bg-neutral-soft) border border-(--border-light)">
+          <Icon className="w-5 h-5 text-(--icon-default)" aria-hidden="true" />
+        </span>
+        <div>
+          <h3 className="m-0! text-lg! leading-7! font-semibold text-(--text-strong)">{title}</h3>
+          {description && <p className="m-0 text-sm text-(--text-default)">{description}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ParamSection({
+  title,
+  note,
+  fields,
+  children,
+}: {
+  title: string;
+  note: string;
+  fields: [string, string][];
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="py-5 first:pt-0 last:pb-0 space-y-3">
+      <div>
+        <h4 className="m-0! text-base! leading-6! font-semibold text-(--text-strong)">{title}</h4>
+        <p className="m-0 text-sm text-(--text-default)">{note}</p>
+      </div>
+      <dl className="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+        {fields.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-sm text-(--text-default)">{label}</dt>
+            <dd className="m-0 text-sm font-semibold text-(--text-strong) break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </div>
+  );
+}
+
+function TagRow({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap text-sm">
+      <span className="text-(--text-default) mr-1">{label}</span>
+      {items.map(item => (
+        <span key={item} className="phx-tag">{item}</span>
+      ))}
     </div>
   );
 }

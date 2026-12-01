@@ -36,6 +36,8 @@ export interface Kpi {
   id: 'tam' | 'demand' | 'duration' | 'budget';
   label: string;
   value: string;
+  /** Short word shown inline after the value, e.g. "candidates" */
+  valueSuffix?: string;
   unit?: string;
   sub: string;
   tone: KpiTone;
@@ -77,9 +79,10 @@ export function buildKpis(
   return [
     {
       id: 'tam',
-      label: 'Total Addressable Market',
+      label: 'Supply',
       value: result.pool.toLocaleString(),
-      unit: 'Executives meet requirements',
+      valueSuffix: 'candidates',
+      unit: 'Meet requirements',
       sub: `of ${data.talentPool.baselineTAM.toLocaleString()} total addressable executives`,
       tone: result.pool >= 500 ? 'good' : result.pool >= 50 ? 'warn' : 'bad',
     },

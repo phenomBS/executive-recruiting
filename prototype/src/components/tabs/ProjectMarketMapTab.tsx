@@ -54,6 +54,29 @@ import { TargetCompany, matchCompaniesToProject } from '../../data/projectTarget
 import { useRouter } from '../../context/RouterContext';
 import { cn } from '../../lib/utils';
 
+function SelectBox({ checked, indeterminate = false, onChange, label, className }: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: () => void;
+  label: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
+  }, [indeterminate, checked]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      aria-label={label}
+      className={cn('w-4 h-4 shrink-0 accent-(--color-secondary-200)', className)}
+    />
+  );
+}
+
 interface ProjectMarketMapTabProps {
   project: Project;
 }
@@ -275,20 +298,67 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
     return groups;
   }, [project, marketMapData.companies]);
 
+  // Selecting a company selects every candidate under it, and clearing it clears them.
+  // A company stays selected only while all of its candidates are selected.
   const toggleCompany = (companyId: string) => {
+    const company = filteredCompanies.find(item => item.id === companyId)
+      ?? marketMapData.companies.find(item => item.id === companyId);
+    const execIds = company ? company.executives.map(exec => exec.id) : [];
+    const turningOn = !selectedCompanyIds.has(companyId);
     setSelectedCompanyIds(prev => {
       const next = new Set(prev);
-      if (next.has(companyId)) next.delete(companyId);
-      else next.add(companyId);
+      if (turningOn) next.add(companyId);
+      else next.delete(companyId);
+      return next;
+    });
+    setSelectedExecIds(prev => {
+      const next = new Set(prev);
+      execIds.forEach(id => (turningOn ? next.add(id) : next.delete(id)));
       return next;
     });
   };
 
   const toggleExec = (execId: string) => {
+    const company = marketMapData.companies.find(item => item.executives.some(exec => exec.id === execId));
+    const turningOn = !selectedExecIds.has(execId);
+    const nextExecs = new Set(selectedExecIds);
+    if (turningOn) nextExecs.add(execId);
+    else nextExecs.delete(execId);
+    setSelectedExecIds(nextExecs);
+    if (company) {
+      const allOn = company.executives.every(exec => nextExecs.has(exec.id));
+      setSelectedCompanyIds(prev => {
+        const next = new Set(prev);
+        if (turningOn && allOn) next.add(company.id);
+        if (!turningOn) next.delete(company.id);
+        return next;
+      });
+    }
+  };
+
+  // Everything currently on screen (respects search and filters).
+  const visibleCompanyIds = useMemo(() => filteredCompanies.map(company => company.id), [filteredCompanies]);
+  const visibleExecIds = useMemo(
+    () => filteredCompanies.flatMap(company => company.executives.map(exec => exec.id)),
+    [filteredCompanies],
+  );
+  const visibleTotal = visibleCompanyIds.length + visibleExecIds.length;
+  const visibleSelected =
+    visibleCompanyIds.filter(id => selectedCompanyIds.has(id)).length +
+    visibleExecIds.filter(id => selectedExecIds.has(id)).length;
+  const allVisibleSelected = visibleTotal > 0 && visibleSelected === visibleTotal;
+  const someVisibleSelected = visibleSelected > 0 && !allVisibleSelected;
+
+  const toggleSelectAll = () => {
+    const turningOn = !allVisibleSelected;
+    setSelectedCompanyIds(prev => {
+      const next = new Set(prev);
+      visibleCompanyIds.forEach(id => (turningOn ? next.add(id) : next.delete(id)));
+      return next;
+    });
     setSelectedExecIds(prev => {
       const next = new Set(prev);
-      if (next.has(execId)) next.delete(execId);
-      else next.add(execId);
+      visibleExecIds.forEach(id => (turningOn ? next.add(id) : next.delete(id)));
       return next;
     });
   };
@@ -753,6 +823,23 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
       {/* ========================================================================= */}
       <div className="py-6 flex-1 overflow-y-auto">
         
+        {filteredCompanies.length > 0 && (viewMode === 'matrix' || viewMode === 'table') && (
+          <div className="mb-5 flex items-center gap-3 rounded-xl border border-(--border-light) bg-(--bg-neutral-soft) px-4 py-3">
+            <SelectBox
+              checked={allVisibleSelected}
+              indeterminate={someVisibleSelected}
+              onChange={toggleSelectAll}
+              label="Select all companies and candidates"
+            />
+            <span className="text-sm font-semibold text-(--text-strong)">Select all</span>
+            <span className="text-sm text-(--text-default)">
+              {visibleSelected === 0
+                ? `${visibleCompanyIds.length} ${visibleCompanyIds.length === 1 ? 'company' : 'companies'} and ${visibleExecIds.length} ${visibleExecIds.length === 1 ? 'candidate' : 'candidates'}`
+                : `${selectedCompanyIds.size} ${selectedCompanyIds.size === 1 ? 'company' : 'companies'} and ${selectedExecIds.size} ${selectedExecIds.size === 1 ? 'candidate' : 'candidates'} selected`}
+            </span>
+          </div>
+        )}
+
         {/* EMPTY STATE */}
         {filteredCompanies.length === 0 && (
           <div className="bg-white rounded-xl border border-slate-200 p-12 text-center max-w-lg mx-auto shadow-sm my-8">
@@ -815,12 +902,11 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
                         <div className="p-4 sm:p-5 border-b border-(--border-faint) flex flex-col gap-2">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2 min-w-0">
-                              <input
-                                type="checkbox"
+                              <SelectBox
                                 checked={selectedCompanyIds.has(company.id)}
+                                indeterminate={company.executives.some(exec => selectedExecIds.has(exec.id))}
                                 onChange={() => toggleCompany(company.id)}
-                                aria-label={`Select ${company.name}`}
-                                className="w-4 h-4 shrink-0 accent-(--color-secondary-200)"
+                                label={`Select ${company.name} and its candidates`}
                               />
                               <h4 className="m-0! text-base! leading-6! font-bold text-(--text-strong) truncate">{company.name}</h4>
                               <span className="phx-tag shrink-0">
@@ -1010,7 +1096,12 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
                 <thead>
                   <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
                     <th className="py-3 px-4">
-                      <span className="sr-only">Select</span>
+                      <SelectBox
+                        checked={allVisibleSelected}
+                        indeterminate={someVisibleSelected}
+                        onChange={toggleSelectAll}
+                        label="Select all companies and candidates"
+                      />
                     </th>
                     <th className="py-3 px-4">Executive Leader</th>
                     <th className="py-3 px-4">Target Company</th>
@@ -1055,12 +1146,11 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
 
                       <td className="py-3 px-4 font-medium text-slate-800">
                         <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
+                          <SelectBox
                             checked={selectedCompanyIds.has(exec.companyId)}
+                            indeterminate={allFlattenedExecutives.some(e => e.companyId === exec.companyId && selectedExecIds.has(e.id))}
                             onChange={() => toggleCompany(exec.companyId)}
-                            aria-label={`Select ${exec.companyName}`}
-                            className="w-4 h-4 shrink-0 accent-(--color-secondary-200)"
+                            label={`Select ${exec.companyName} and its candidates`}
                           />
                           <div>
                             <div>{exec.companyName}</div>

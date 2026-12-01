@@ -271,7 +271,10 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
               return (
                 <div key={k.id} className="rounded-xl border border-(--border-light) p-4 flex flex-col relative overflow-hidden" data-kpi={k.id}>
                                     <div className="text-xs font-semibold text-(--text-default)">{k.label}</div>
-                  <div className="text-3xl font-semibold text-(--text-strong) mt-2 tabular-nums leading-none">{k.value}</div>
+                  <div className="flex items-baseline gap-1.5 mt-2 tabular-nums leading-none">
+                    <span className="text-3xl font-semibold text-(--text-strong)">{k.value}</span>
+                    {k.valueSuffix && <span className="text-sm font-semibold text-(--text-default)">{k.valueSuffix}</span>}
+                  </div>
                   {k.unit && <div className="text-xs font-semibold mt-1.5" style={{ color: c.color }}>{k.unit}</div>}
                   <div className="text-xs text-(--text-default) mt-2 leading-snug">{k.sub}</div>
                 </div>
