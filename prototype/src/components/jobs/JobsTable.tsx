@@ -129,54 +129,37 @@ export function JobsTable({
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-xs border border-slate-200 flex flex-col flex-1 min-h-0 overflow-hidden">
-        <div className="flex border-b border-slate-200 overflow-x-auto no-scrollbar bg-slate-50/50">
-          <div className="flex whitespace-nowrap min-w-max">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => { setActiveTab(tab.id); setSelectedIds([]); }}
-                className={cn(
-                  "px-5 py-3 text-sm font-semibold border-r border-slate-200 transition-colors flex items-center gap-1.5",
-                  activeTab === tab.id
-                    ? tab.id === 'recommendations'
-                      ? "bg-white text-(--color-secondary-200) border-b-2 border-b-(--color-secondary-200)"
-                      : "bg-white text-slate-900 border-b-2 border-b-(--color-secondary-200)"
-                    : "bg-transparent text-slate-600 hover:bg-slate-100 font-medium"
-                )}
-              >
-                {tab.id === 'recommendations' && <Sparkles className="w-4 h-4 text-purple-600 fill-purple-100" />}
-                {tab.label}
-                {tab.id === 'recommendations' ? (
-                  <span className={cn(
-                    "px-1.5 py-0.2 rounded-full text-xs font-bold ml-1",
-                    activeTab === 'recommendations' ? "bg-purple-100 text-purple-700" : "bg-purple-50 text-purple-600 border border-purple-200"
-                  )}>
-                    {tab.count}
-                  </span>
-                ) : (
-                  <span className="text-slate-500 font-normal ml-1">{tab.count}</span>
-                )}
-              </button>
-            ))}
-          </div>
+      <div className="flex flex-col flex-1 min-h-0">
+        <div role="tablist" aria-label="Job lists" className="phx-folder-tabs">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => { setActiveTab(tab.id); setSelectedIds([]); }}
+            >
+              {tab.id === 'recommendations' && <Sparkles className="w-4 h-4 text-(--color-secondary-200)" aria-hidden="true" />}
+              {tab.label}<span className="phx-tab-count">{tab.count}</span>
+            </button>
+          ))}
         </div>
 
+        <div className="phx-table-frame">
         {selectedIds.length > 0 && (
-          <div className="bg-purple-50/80 border-b border-purple-200 px-6 py-2.5 flex items-center justify-between">
-            <span className="text-xs font-bold text-purple-900 bg-purple-200/70 px-2.5 py-1 rounded-md">
+          <div className="bg-(--bg-brand-secondary-subtle) border-b border-(--border-light) px-4 py-2.5 flex items-center justify-between">
+            <span className="text-sm font-semibold text-(--text-strong)">
               {selectedIds.length} job{selectedIds.length > 1 ? 's' : ''} selected
             </span>
-            <button type="button" onClick={() => setSelectedIds([])} className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1">
-              Deselect All
+            <button type="button" onClick={() => setSelectedIds([])} className="phx-btn" data-variant="tertiary" data-size="sm">
+              Deselect all
             </button>
           </div>
         )}
 
         {activeTab === 'recommendations' && selectedIds.length === 0 && (
-          <div className="bg-purple-50/50 border-b border-purple-100 px-6 py-2.5 flex items-center gap-2 text-xs text-purple-900">
-            <Sparkles className="w-4 h-4 text-purple-600" />
+          <div className="bg-(--bg-brand-secondary-subtle) border-b border-(--border-light) px-4 py-2.5 flex items-center gap-2 text-xs text-(--text-strong)">
+            <Sparkles className="w-4 h-4 text-(--color-secondary-200)" />
             <span>
               <strong>Aura Agent Recommendations:</strong> Critical executive and VP jobs with active mobility on the bench.
             </span>
@@ -185,38 +168,38 @@ export function JobsTable({
 
         <div className="flex-1 min-h-0 relative">
           <div className="absolute inset-0 overflow-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-slate-50 text-slate-600 font-semibold sticky top-0 z-10 shadow-2xs border-b border-slate-200">
+            <table className="w-full text-left whitespace-nowrap">
+              <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="w-12 px-4 py-4 text-center">
+                  <th className="w-12 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
                       ref={el => { if (el) el.indeterminate = isSomeSelected; }}
                       onChange={() => setSelectedIds(isAllSelected ? [] : displayed.map(job => job.id))}
                       aria-label="Select all jobs"
-                      className="w-4 h-4 rounded border-slate-300 text-(--color-secondary-200) focus:ring-(--color-secondary-200) cursor-pointer"
+                      className="w-4 h-4 cursor-pointer accent-(--color-secondary-200)"
                     />
                   </th>
-                  <th className="px-6 py-4">Job</th>
-                  <th className="px-6 py-4">Location</th>
-                  <th className="px-6 py-4">Days Open</th>
-                  <th className="px-6 py-4">Leads</th>
-                  <th className="px-6 py-4">Hiring Manager</th>
-                  <th className="px-6 py-4">Category</th>
-                  <th className="px-6 py-4">Type</th>
+                  <th>Job</th>
+                  <th>Location</th>
+                  <th>Days Open</th>
+                  <th>Leads</th>
+                  <th>Hiring Manager</th>
+                  <th>Category</th>
+                  <th>Type</th>
                   {activeTab === 'recommendations' && (
                     <>
-                      <th className="px-6 py-4">Recommendation Reason</th>
-                      <th className="px-6 py-4 text-right">Action</th>
+                      <th>Recommendation Reason</th>
+                      <th className="text-right">Action</th>
                     </>
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {displayed.length === 0 ? (
                   <tr>
-                    <td colSpan={activeTab === 'recommendations' ? 10 : 8} className="px-6 py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={activeTab === 'recommendations' ? 10 : 8} className="text-center">
                       No jobs match the selected filters or search query.
                     </td>
                   </tr>
@@ -228,68 +211,59 @@ export function JobsTable({
                       key={job.id}
                       onClick={() => onOpen(job.id)}
                       className={cn(
-                        "hover:bg-slate-50/80 cursor-pointer transition-colors group",
-                        isSelected && "bg-purple-50/40"
+                        "cursor-pointer group",
+                        isSelected && "bg-(--bg-brand-secondary-subtle)"
                       )}
                     >
-                      <td className="w-12 px-4 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="w-12 text-center" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => setSelectedIds(prev => prev.includes(job.id) ? prev.filter(id => id !== job.id) : [...prev, job.id])}
                           aria-label={`Select ${job.roleTitle}`}
-                          className="w-4 h-4 rounded border-slate-300 text-(--color-secondary-200) focus:ring-(--color-secondary-200) cursor-pointer"
+                          className="w-4 h-4 cursor-pointer accent-(--color-secondary-200)"
                         />
                       </td>
-                      <td className="px-6 py-3.5">
+                      <td>
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-(--color-secondary-200) shrink-0 ring-1 ring-slate-200">
                             <Briefcase className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <span className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{job.roleTitle}</span>
-                            <div className="text-xs text-slate-500 font-medium truncate mt-0.5">{job.level} · {jobCode(job.id)}</div>
+                            <span className="font-semibold text-(--text-brand-secondary-default)">{job.roleTitle}</span>
+                            <div className="text-sm text-(--text-default) truncate">{job.level} · {jobCode(job.id)}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-3.5 text-slate-600">
+                      <td>
                         <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                          <MapPin className="w-4 h-4 text-(--icon-default) shrink-0" />
                           <span>{place.split(',')[0]}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-3.5">
-                        <span className={cn(
-                          "px-2.5 py-1 text-xs font-bold rounded-md border inline-flex items-center justify-center",
-                          job.daysOpenOrMonitored > 90
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        )}>
-                          {job.daysOpenOrMonitored}
-                        </span>
+                      <td>
+                        <span className="phx-tag" data-tone={job.daysOpenOrMonitored > 90 ? "informational" : "highlighted"}>{job.daysOpenOrMonitored}</span>
                       </td>
-                      <td className="px-6 py-3.5">
-                        <span className="px-2.5 py-1 text-xs font-bold rounded-md border inline-flex items-center justify-center min-w-[36px] bg-purple-50 text-purple-700 border-purple-200">
-                          {job.candidates.length}
-                        </span>
+                      <td>
+                        {job.candidates.length}
                       </td>
-                      <td className="px-6 py-3.5 text-slate-700">
+                      <td>
                         <div className="flex items-center gap-2 font-medium">
-                          <User className="w-4 h-4 text-slate-400 shrink-0" />
+                          <User className="w-4 h-4 text-(--icon-default) shrink-0" />
                           <span>{job.hiringManager}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-3.5 text-slate-600">{job.department}</td>
-                      <td className="px-6 py-3.5 text-slate-600">{job.type === 'active_requisition' ? 'Full-Time' : 'Contract'}</td>
+                      <td>{job.department}</td>
+                      <td>{job.type === 'active_requisition' ? 'Full-Time' : 'Contract'}</td>
                       {activeTab === 'recommendations' && (
                         <>
-                          <td className="px-6 py-3.5 text-xs max-w-sm truncate text-slate-600">
+                          <td className="max-w-sm truncate">
                             <div className="flex items-center gap-1.5" title={job.riskSummary}>
-                              <Sparkles className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                              <Sparkles className="w-3.5 h-3.5 text-(--color-secondary-200) shrink-0" />
                               <span className="truncate">{job.riskSummary}</span>
                             </div>
                           </td>
-                          <td className="px-6 py-3.5 text-right" onClick={e => e.stopPropagation()}>
+                          <td className="text-right" onClick={e => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => onOpen(job.id)}
@@ -306,6 +280,12 @@ export function JobsTable({
               </tbody>
             </table>
           </div>
+        </div>
+        <div className="phx-table-footer">
+          <span>Showing {displayed.length === 0 ? 0 : 1} - {displayed.length} of {displayed.length}</span>
+          <span className="phx-page" aria-label="Page 1">1</span>
+          <span aria-hidden="true" className="w-24" />
+        </div>
         </div>
       </div>
     </div>

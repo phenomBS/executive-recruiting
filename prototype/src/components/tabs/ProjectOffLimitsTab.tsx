@@ -87,7 +87,7 @@ export function ProjectOffLimitsTab({ project, onCountChange }: ProjectOffLimits
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-(--border-light) bg-white overflow-hidden">
+        <div className="phx-table-frame flex-none!">
           <table className="phx-table w-full">
             <caption className="sr-only">Off-limits companies for {project.title}</caption>
             <thead>

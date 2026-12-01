@@ -170,6 +170,115 @@
   background-size: 16px 16px;
 }
 
+/* List tables (Phenom pattern): folder tabs that sit on a bordered table frame.
+   Inactive tabs are shaded and bordered, the active tab is white and joins the frame, and the header row stays white.
+   These rules are unlayered so they sit above the kit without editing it. */
+:root [role="tablist"].phx-folder-tabs {
+  gap: var(--spacing-sm);
+  align-items: flex-end;
+  border-bottom: 0;
+  overflow-x: auto;
+  padding: 0;
+}
+:root [role="tablist"].phx-folder-tabs [role="tab"] {
+  position: relative;
+  margin-bottom: -1px;
+  padding: var(--spacing-xl) var(--spacing-4xl);
+  background: var(--bg-neutral-soft);
+  color: var(--text-default);
+  border: 1px solid var(--border-light);
+  border-radius: var(--borderRadius-md) var(--borderRadius-md) 0 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+:root [role="tablist"].phx-folder-tabs [role="tab"]:hover:not([aria-selected="true"]) {
+  background: var(--bg-default);
+  border-color: var(--border-light);
+  color: var(--text-strong);
+}
+:root [role="tablist"].phx-folder-tabs [role="tab"][aria-selected="true"] {
+  z-index: 1;
+  background: var(--bg-default);
+  color: var(--text-strong);
+  border-color: var(--border-light);
+  border-bottom-color: var(--bg-default);
+  font-weight: var(--font-weight-semibold);
+}
+.phx-folder-tabs .phx-tab-count {
+  margin-left: var(--spacing-md);
+  color: var(--text-subtle);
+  font-weight: var(--font-weight-regular, 400);
+}
+
+.phx-table-frame {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--bg-default);
+  border: 1px solid var(--border-light);
+  border-radius: var(--borderRadius-md);
+  overflow: hidden;
+}
+.phx-folder-tabs + .phx-table-frame {
+  border-top-left-radius: 0;
+}
+
+/* Table body: white header row, ruled rows, and room between every border and its text. */
+:root table:not([class*="border-spacing"]) {
+  box-shadow: none;
+  border-radius: 0;
+}
+:root table:not([class*="border-spacing"]) thead th {
+  background: var(--bg-default);
+  padding: var(--spacing-2xl) var(--spacing-4xl);
+  border-bottom: 1px solid var(--border-light);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-default);
+}
+:root table:not([class*="border-spacing"]) thead th:hover {
+  background: var(--bg-default);
+}
+:root table:not([class*="border-spacing"]) tbody td {
+  padding: var(--spacing-2xl) var(--spacing-4xl);
+  border-bottom: 1px solid var(--border-light);
+}
+:root table:not([class*="border-spacing"]) tbody tr:last-child td {
+  border-bottom: 0;
+}
+:root table:not([class*="border-spacing"]) tbody tr:hover td {
+  background: var(--bg-neutral-soft);
+}
+:root table:not([class*="border-spacing"]) th:first-child,
+:root table:not([class*="border-spacing"]) td:first-child {
+  padding-left: var(--spacing-4xl);
+}
+
+.phx-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4xl);
+  padding: var(--spacing-xl) var(--spacing-4xl);
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-default);
+  font-size: var(--font-size-sm);
+  color: var(--text-default);
+  flex-shrink: 0;
+}
+.phx-table-footer .phx-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--borderRadius-rounded);
+  background: var(--bg-brand-primary-default);
+  color: var(--text-inverse);
+  font-weight: var(--font-weight-semibold);
+}
+
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
     display: none;

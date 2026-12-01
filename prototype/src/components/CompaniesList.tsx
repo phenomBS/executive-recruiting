@@ -195,7 +195,7 @@ export function CompaniesList({
       onClick={onSelect}
     >
       {label}
-      <span className="font-normal text-(--text-default)">{count}</span>
+      <span className="phx-tab-count">{count}</span>
     </button>
   );
 
@@ -247,8 +247,8 @@ export function CompaniesList({
         </div>
       </div>
 
-      <div className="bg-(--bg-default) rounded-2xl border border-(--border-light) flex flex-col flex-1 min-h-0 overflow-hidden">
-        <div role="tablist" aria-label="Company lists" className="px-4 gap-2">
+      <div className="flex flex-col flex-1 min-h-0">
+        <div role="tablist" aria-label="Company lists" className="phx-folder-tabs">
           {tabBtn('all', 'All Companies', currentComps.length, select('all'))}
           {tabBtn(
             'recommendations',
@@ -263,6 +263,8 @@ export function CompaniesList({
           {tabBtn('recent-funding', 'Recent Funding', 89)}
           {tabBtn('competitors', 'Competitors', 24)}
         </div>
+
+        <div className="phx-table-frame">
 
         {/* Bulk Action Toolbar when checkboxes are selected */}
         {selectedIds.length > 0 && (
@@ -428,6 +430,12 @@ export function CompaniesList({
               <div className="p-8 text-center text-sm text-(--text-default)">No companies found matching your search.</div>
             )}
           </div>
+        </div>
+        <div className="phx-table-footer">
+          <span>Showing {displayedCompanies.length === 0 ? 0 : 1} - {displayedCompanies.length} of {displayedCompanies.length}</span>
+          <span className="phx-page" aria-label="Page 1">1</span>
+          <span aria-hidden="true" className="w-24" />
+        </div>
         </div>
       </div>
 

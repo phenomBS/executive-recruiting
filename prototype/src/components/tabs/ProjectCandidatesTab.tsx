@@ -314,42 +314,29 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 flex flex-col flex-1 min-h-0 overflow-hidden rounded-sm">
+      <div className="flex flex-col flex-1 min-h-0">
         {/* Stage tabs */}
-        <div className="flex border-b border-(--border-light) overflow-x-auto no-scrollbar bg-(--bg-default)" role="tablist" aria-label="Pipeline stages">
-          <div className="flex whitespace-nowrap min-w-max">
-            {stageTabs.map(tab => {
-              const active = selectedStageFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => { setSelectedStageFilter(tab.id); setSelectedIds([]); }}
-                  className={cn(
-                    "px-4 py-2.5 text-sm border-r border-slate-200 transition-colors cursor-pointer",
-                    active
-                      ? "bg-white text-slate-900 font-semibold border-t-2 border-t-(--color-secondary-200) -mb-px"
-                      : "bg-(--bg-default) text-(--text-default) hover:bg-(--bg-neutral-soft) border-t-2 border-t-transparent"
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    {tab.id === SHORTLIST_ID && <Sparkles className="w-4 h-4 text-purple-600 fill-purple-100" />}
-                    {tab.label}
-                    <span className={cn("ml-0.5", active ? "font-semibold" : "font-normal")}>{tab.count}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="phx-folder-tabs" role="tablist" aria-label="Pipeline stages">
+          {stageTabs.map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedStageFilter === tab.id}
+              onClick={() => { setSelectedStageFilter(tab.id); setSelectedIds([]); }}
+            >
+              {tab.id === SHORTLIST_ID && <Sparkles className="w-4 h-4 text-(--color-secondary-200)" aria-hidden="true" />}
+              {tab.label}<span className="phx-tab-count">{tab.count}</span>
+            </button>
+          ))}
         </div>
 
+        <div className="phx-table-frame">
         {/* Bulk action bar */}
         {selectedIds.length > 0 && (
-          <div className="bg-purple-50/80 border-b border-purple-200 px-6 py-2.5 flex items-center justify-between animate-fadeIn">
+          <div className="bg-(--bg-brand-secondary-subtle) border-b border-(--border-light) px-4 py-2.5 flex items-center justify-between animate-fadeIn">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-purple-900 bg-purple-200/70 px-2.5 py-1 rounded-md">
+              <span className="text-sm font-semibold text-(--text-strong)">
                 {selectedIds.length} candidate{selectedIds.length > 1 ? 's' : ''} selected
               </span>
               <span className="text-xs text-purple-700">Choose an action for selected executives:</span>
@@ -370,9 +357,9 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
               <button
                 type="button"
                 onClick={() => setSelectedIds([])}
-                className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 cursor-pointer"
+                className="phx-btn" data-variant="tertiary" data-size="sm"
               >
-                Deselect All
+                Deselect all
               </button>
             </div>
           </div>
@@ -380,8 +367,8 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
 
         {/* Intelligent Shortlist context banner */}
         {isShortlistTab && selectedIds.length === 0 && (
-          <div className="bg-purple-50/50 border-b border-purple-100 px-6 py-2.5 flex items-center gap-2 text-xs text-purple-900">
-            <BrainCircuit className="w-4 h-4 text-purple-600 shrink-0" />
+          <div className="bg-(--bg-brand-secondary-subtle) border-b border-(--border-light) px-4 py-2.5 flex items-center gap-2 text-xs text-(--text-strong)">
+            <BrainCircuit className="w-4 h-4 text-(--color-secondary-200) shrink-0" />
             <span>
               <strong>Intelligent Shortlist:</strong> pipeline candidates with an EMI score of {SHORTLIST_MIN_EMI} or higher, ranked from highest to lowest.
             </span>
@@ -390,8 +377,8 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
 
         {/* Restricted candidates banner */}
         {excludedCount > 0 && selectedIds.length === 0 && (
-          <div className="bg-amber-50/60 border-b border-amber-100 px-6 py-2.5 flex items-center gap-2 text-xs text-amber-900">
-            <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="bg-(--feedback-warning-bg-light) border-b border-(--border-light) px-4 py-2.5 flex items-center gap-2 text-xs text-(--text-strong)">
+            <ShieldAlert className="w-4 h-4 text-(--feedback-warning-text-strong) shrink-0" />
             <span>
               <strong>{excludedCount} restricted candidate{excludedCount > 1 ? 's' : ''} auto-removed (Off-Limits):</strong>{' '}
               restricted companies are excluded from every project pipeline.
@@ -401,10 +388,10 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
 
         <div className="flex-1 min-h-0 relative">
           <div className="absolute inset-0 overflow-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white text-slate-700 font-semibold sticky top-0 z-10 border-b border-slate-200 text-xs">
+            <table className="w-full text-left whitespace-nowrap">
+              <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="w-12 px-4 py-3 text-center">
+                  <th className="w-12 text-center">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -413,24 +400,24 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
                       }}
                       onChange={toggleSelectAll}
                       aria-label="Select all candidates"
-                      className="w-4 h-4 rounded border-slate-300 text-(--color-secondary-200) focus:ring-(--color-secondary-200) cursor-pointer"
+                      className="w-4 h-4 cursor-pointer accent-(--color-secondary-200)"
                     />
                   </th>
-                  <th className="px-3 py-3">Name</th>
-                  <th className="px-3 py-3">Project Stage</th>
-                  <th className="px-3 py-3">Email Address</th>
-                  <th className="px-3 py-3">EMI Score</th>
-                  <th className="px-3 py-3">Projects</th>
-                  <th className="px-3 py-3">Created Date</th>
-                  <th className="px-3 py-3">Location</th>
-                  <th className="px-3 py-3">Profile Source</th>
+                  <th>Name</th>
+                  <th>Project Stage</th>
+                  <th>Email Address</th>
+                  <th>EMI Score</th>
+                  <th>Projects</th>
+                  <th>Created Date</th>
+                  <th>Location</th>
+                  <th>Profile Source</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200">
+              <tbody>
                 {rankedPipeline.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-6 py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={9} className="text-center">
                       {searchQuery || selectedStageFilter !== 'All' || emiFilter !== 'all'
                         ? 'No candidates match the selected stage, filter, or search query.'
                         : 'No candidates have been added to this project pipeline yet.'}
@@ -456,21 +443,21 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
                           }
                         }}
                         className={cn(
-                          "hover:bg-slate-50/80 cursor-pointer transition-colors group",
-                          isSelected && "bg-purple-50/40"
+                          "cursor-pointer group",
+                          isSelected && "bg-(--bg-brand-secondary-subtle)"
                         )}
                       >
-                        <td className="w-12 px-4 py-3 text-center" onClick={e => toggleSelectRow(candidate.id, e)}>
+                        <td className="w-12 text-center" onClick={e => toggleSelectRow(candidate.id, e)}>
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
                             aria-label={`Select ${fullName}`}
-                            className="w-4 h-4 rounded border-slate-300 text-(--color-secondary-200) focus:ring-(--color-secondary-200) cursor-pointer"
+                            className="w-4 h-4 cursor-pointer accent-(--color-secondary-200)"
                           />
                         </td>
 
-                        <td className="px-3 py-3 min-w-[220px]">
+                        <td className="min-w-[220px]">
                           <div className="flex items-center gap-3">
                             {candidate.avatarUrl ? (
                               <img
@@ -493,7 +480,7 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
                                     className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/90 shrink-0"
                                     title={`Currently active in ${oppRoom.title} (${oppRoom.status})`}
                                   >
-                                    <Handshake className="w-3 h-3 text-purple-600" />
+                                    <Handshake className="w-3 h-3 text-(--color-secondary-200)" />
                                     <span>Opportunity Room</span>
                                   </span>
                                 )}
@@ -508,40 +495,31 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
                           </div>
                         </td>
 
-                        <td className="px-3 py-3" onClick={e => e.stopPropagation()}>
+                        <td onClick={e => e.stopPropagation()}>
                           {getStatusSelect(candidate.projectStatus, candidate.id, fullName)}
                         </td>
 
-                        <td className="px-3 py-3 text-xs text-slate-700 max-w-[220px] truncate" title={candidate.email}>
+                        <td className="max-w-[220px] truncate" title={candidate.email}>
                           {candidate.email || '--'}
                         </td>
 
-                        <td className="px-3 py-3">
-                          <span className={cn(
-                            "px-2.5 py-1 text-xs font-bold rounded-md border inline-flex items-center justify-center min-w-[36px]",
-                            candidate.emiScore >= 80
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : candidate.emiScore >= 60
-                              ? "bg-blue-50 text-blue-700 border-blue-200"
-                              : "bg-amber-50 text-amber-700 border-amber-200"
-                          )}>
-                            {candidate.emiScore || '88'}
-                          </span>
+                        <td>
+                          <span className="phx-tag" data-tone={(candidate.emiScore || 88) >= 80 ? "highlighted" : (candidate.emiScore || 88) >= 60 ? "classification" : "informational"}>{candidate.emiScore || '88'}</span>
                         </td>
 
-                        <td className="px-3 py-3 text-xs font-semibold text-(--color-secondary-200)">
+                        <td className="font-semibold text-(--color-secondary-200)">
                           {projectCount}
                         </td>
 
-                        <td className="px-3 py-3 text-xs text-slate-700 whitespace-nowrap">
+                        <td className="whitespace-nowrap">
                           {formatCreated(candidate.dateAdded)}
                         </td>
 
-                        <td className="px-3 py-3 text-xs text-slate-700 min-w-[140px]">
+                        <td className="min-w-[140px]">
                           {candidate.location || '--'}
                         </td>
 
-                        <td className="px-3 py-3 text-xs font-semibold text-(--color-secondary-200) whitespace-nowrap">
+                        <td className="font-semibold text-(--color-secondary-200) whitespace-nowrap">
                           {candidate.trafficSource || '--'}
                         </td>
                       </tr>
@@ -551,6 +529,12 @@ export function ProjectCandidatesTab({ project, pipeline: pipelineProp, onPipeli
               </tbody>
             </table>
           </div>
+        </div>
+        <div className="phx-table-footer">
+          <span>Showing {rankedPipeline.length === 0 ? 0 : 1} - {rankedPipeline.length} of {rankedPipeline.length}</span>
+          <span className="phx-page" aria-label="Page 1">1</span>
+          <span aria-hidden="true" className="w-24" />
+        </div>
         </div>
       </div>
 
