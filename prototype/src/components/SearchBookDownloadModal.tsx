@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { BookOpen, Check, Copy, Download, GripVertical, Link2, Mail, Phone, Share2, Users, X } from 'lucide-react';
+import { BookOpen, Check, Copy, Download, Eye, GripVertical, Link2, Mail, Phone, Share2, Users, X } from 'lucide-react';
 import type { Project } from '../types';
 import { useRestricted } from '../context/RestrictedContext';
 import { downloadBlob } from '../lib/simplePdf';
@@ -25,8 +25,8 @@ interface SearchBookDownloadModalProps {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'search-book';
 
-type Delivery = 'download' | 'share' | 'digital';
-type Step = 'choose' | 'people' | 'template' | 'links' | 'sections';
+type Delivery = 'share' | 'digital';
+type Step = 'sections' | 'preview' | 'people' | 'template' | 'links';
 type ContactChannel = 'email' | 'phone';
 
 interface Recipient {
@@ -105,7 +105,8 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
   const [announce, setAnnounce] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<ReportId | null>(null);
-  const [step, setStep] = useState<Step>('choose');
+  const [step, setStep] = useState<Step>('sections');
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [channel, setChannel] = useState<ContactChannel>('email');
@@ -121,8 +122,9 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
     if (isOpen) {
       setName(defaultName);
       setError(null);
-      setStep('choose');
+      setStep('sections');
       setDelivery(null);
+      setPreviewUrl(null);
       setRecipients([]);
       setChannel('email');
       setContact('');
@@ -131,6 +133,12 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
       setCopiedId(null);
     }
   }, [isOpen, defaultName]);
+
+  // Free the preview file when it is replaced or the dialog closes
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const ctx: SearchBookContext = useMemo(
     () => ({ project, pipeline, restricted: restrictedCompanies }),
@@ -216,21 +224,37 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
   const hasEmail = recipients.some(r => r.channel === 'email');
   const template = EMAIL_TEMPLATES.find(t => t.id === templateId) ?? EMAIL_TEMPLATES[0];
 
+  // The last step of each flow is where the send button appears
+  const lastStep: Step = delivery === 'digital' ? 'links' : hasEmail ? 'template' : 'people';
+  const isLastStep = step === lastStep;
+
   const goForward = () => {
-    if (step === 'choose') setStep(delivery === 'download' ? 'sections' : 'people');
-    else if (step === 'people') setStep(hasEmail ? 'template' : delivery === 'digital' ? 'links' : 'sections');
-    else if (step === 'template') setStep(delivery === 'digital' ? 'links' : 'sections');
-    else if (step === 'links') setStep('sections');
+    if (step === 'people') setStep(hasEmail ? 'template' : 'links');
+    else if (step === 'template') setStep('links');
   };
 
   const goBack = () => {
-    if (step === 'people') setStep('choose');
+    if (step === 'people') setStep('sections');
     else if (step === 'template') setStep('people');
     else if (step === 'links') setStep(hasEmail ? 'template' : 'people');
-    else if (step === 'sections') {
-      if (delivery === 'download') setStep('choose');
-      else if (delivery === 'digital') setStep('links');
-      else setStep(hasEmail ? 'template' : 'people');
+    else if (step === 'preview') setStep('sections');
+  };
+
+  const startDelivery = (kind: Delivery) => {
+    if (!canDownload) return;
+    setDelivery(kind);
+    setStep('people');
+  };
+
+  const openPreview = () => {
+    if (!canDownload) return;
+    try {
+      const blob = buildSearchBookPdf(selectedInOrder, ctx, { title: name.trim() || defaultName, ...logos });
+      setPreviewUrl(URL.createObjectURL(blob));
+      setError(null);
+      setStep('preview');
+    } catch {
+      setError('The preview could not be built. Try again, and remove the logos if the problem continues.');
     }
   };
 
@@ -263,11 +287,7 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
 
   const finish = (e: React.FormEvent) => {
     e.preventDefault();
-    if (step !== 'sections' || !canDownload) return;
-    if (delivery === 'download') {
-      if (downloadBook()) onOpenChange(false);
-      return;
-    }
+    if (!isLastStep || !canDownload) return;
     if (delivery === 'share') {
       try {
         buildSearchBookPdf(selectedInOrder, ctx, { title: name.trim() || defaultName, ...logos });
@@ -284,28 +304,26 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
   };
 
   const stepTitle =
-    step === 'choose'
+    step === 'sections'
       ? 'Generate candidate slate'
-      : step === 'people'
-        ? 'Who receives the slate'
-        : step === 'template'
-          ? 'Email template'
-          : step === 'links'
-            ? 'Magic links'
-            : 'Sections in the slate';
+      : step === 'preview'
+        ? 'Slate preview'
+        : step === 'people'
+          ? 'Who receives the slate'
+          : step === 'template'
+            ? 'Email template'
+            : 'Magic links';
 
   const stepDescription =
-    step === 'choose'
-      ? 'Download the candidate slate, share the PDF, or invite stakeholders into the digital slate.'
-      : step === 'people'
-        ? 'Add an email or a phone number. Each person receives a magic link.'
-        : step === 'template'
-          ? 'Choose the note that goes out with the link, and preview it before you continue.'
-          : step === 'links'
-            ? 'Each invited person has a link. Copy one if you want to send it yourself.'
-            : delivery === 'digital'
-              ? 'Choose which sections stakeholders see in the digital slate.'
-              : 'Choose which sections appear in the PDF.';
+    step === 'sections'
+      ? 'Choose the sections to include, then preview, download, share, or invite stakeholders.'
+      : step === 'preview'
+        ? 'This is how the slate will look with the sections you selected.'
+        : step === 'people'
+          ? 'Add an email or a phone number. Each person receives a magic link.'
+          : step === 'template'
+            ? 'Choose the note that goes out with the link, and preview it before you continue.'
+            : 'Each invited person has a link. Copy one if you want to send it yourself.';
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
@@ -328,41 +346,6 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
             </div>
 
             <div className="px-6 py-5 space-y-6 overflow-y-auto flex-1 min-h-0">
-              {step === 'choose' && (
-                <div className="grid grid-cols-1 gap-3" role="radiogroup" aria-label="How to share the slate">
-                  {([
-                    { id: 'download' as const, title: 'Download a candidate slate PDF', description: 'Save the slate as a PDF on this computer.', icon: Download },
-                    { id: 'share' as const, title: 'Share the PDF', description: 'Send the PDF by email or text with a magic link.', icon: Share2 },
-                    { id: 'digital' as const, title: 'Invite stakeholders to the digital slate', description: 'Open the slate in the browser. Each person gets a magic link you can also copy.', icon: Users },
-                  ]).map(option => {
-                    const Icon = option.icon;
-                    const selected = delivery === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => setDelivery(option.id)}
-                        className="text-left rounded-2xl border p-4 flex items-start gap-3"
-                        style={{
-                          borderColor: selected ? 'var(--color-secondary-200)' : 'var(--border-light)',
-                          background: selected ? 'var(--color-secondary-40)' : 'var(--bg-default)',
-                        }}
-                      >
-                        <span className="w-9 h-9 rounded-xl bg-(--bg-neutral-soft) flex items-center justify-center shrink-0">
-                          <Icon className="w-4 h-4 text-(--text-default)" aria-hidden="true" />
-                        </span>
-                        <span>
-                          <span className="block text-base font-bold text-(--text-strong)">{option.title}</span>
-                          <span className="block mt-1 text-sm text-(--text-default)">{option.description}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {step === 'people' && (
                 <div className="space-y-4">
                   <div className="flex gap-2" role="radiogroup" aria-label="How to reach them">
@@ -495,6 +478,21 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
                 </ul>
               )}
 
+              {step === 'preview' && previewUrl && (
+                <div className="flex flex-col gap-3">
+                  <iframe
+                    title="Candidate slate preview"
+                    src={previewUrl}
+                    className="w-full rounded-2xl border border-(--border-light) bg-(--bg-neutral-soft)"
+                    style={{ height: '58vh' }}
+                  />
+                  <p className="text-sm text-(--text-default) m-0!">
+                    The preview does not appear?{' '}
+                    <a href={previewUrl} target="_blank" rel="noreferrer" className="underline text-(--text-strong)">Open it in a new tab</a>.
+                  </p>
+                </div>
+              )}
+
               {step === 'sections' && (
               <>
               {/* Report tree: the search book is the parent, each report a child */}
@@ -507,18 +505,18 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
                     onChange={toggleAll}
                     className="w-4 h-4 cursor-pointer"
                     style={{ accentColor: 'var(--text-brand-secondary-default)' }}
-                    aria-label="Select all reports"
+                    aria-label="Select all sections"
                   />
                   <BookOpen className="w-5 h-5 text-(--color-secondary-200)" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block text-base font-bold text-(--text-strong)">Search Book</span>
+                    <span className="block text-base font-bold text-(--text-strong)">Contents</span>
                     <span className="block text-sm text-(--text-default)">
-                      {selectedInOrder.length} of {selectable} reports selected
+                      {selectedInOrder.length} of {selectable} sections selected
                     </span>
                   </span>
                 </label>
 
-                <ul className="py-2" aria-label="Reports in the search book">
+                <ul className="py-2" aria-label="Sections in the slate">
                   {order.map((id, index) => {
                     const def = REPORTS.find(r => r.id === id)!;
                     const can = usable(id);
@@ -600,19 +598,6 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
                             <span className="block text-sm text-(--text-subtle)">{info[id].detail}</span>
                           </label>
 
-                          {delivery === 'download' && (
-                            <button
-                              type="button"
-                              className="phx-btn shrink-0"
-                              data-variant="secondary"
-                              data-size="sm"
-                              disabled={!can}
-                              onClick={() => downloadOne(id)}
-                              aria-label={`Download ${def.label} as a PDF`}
-                            >
-                              <Download className="w-4 h-4" aria-hidden="true" /> Download
-                            </button>
-                          )}
                         </div>
                       </li>
                     );
@@ -623,7 +608,7 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
               <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
               <div>
-                <label className="phx-label" htmlFor="sb-book-name">Search book name</label>
+                <label className="phx-label" htmlFor="sb-book-name">Slate name</label>
                 <input
                   id="sb-book-name"
                   type="text"
@@ -660,9 +645,9 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-(--border-light) bg-(--bg-default) shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-(--border-light) bg-(--bg-default) shrink-0">
               <span className="text-sm text-(--text-default)">
-                {step === 'sections'
+                {step === 'sections' || step === 'preview'
                   ? selectedInOrder.length === 0
                     ? 'Select at least one section.'
                     : `${selectedInOrder.length} ${selectedInOrder.length === 1 ? 'section' : 'sections'} included.`
@@ -672,30 +657,59 @@ export function SearchBookDownloadModal({ isOpen, onOpenChange, project, pipelin
                       : `${recipients.length} ${recipients.length === 1 ? 'person' : 'people'} will receive a magic link.`
                     : ''}
               </span>
-              <div className="flex items-center gap-3">
-                {step === 'choose' ? (
-                  <Dialog.Close asChild>
-                    <button type="button" className="phx-btn" data-variant="secondary" data-size="sm">Cancel</button>
-                  </Dialog.Close>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {step === 'sections' || step === 'preview' ? (
+                  <>
+                    {step === 'sections' ? (
+                      <>
+                        <Dialog.Close asChild>
+                          <button type="button" className="phx-btn" data-variant="tertiary" data-size="sm">Cancel</button>
+                        </Dialog.Close>
+                        <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" disabled={!canDownload} onClick={openPreview}>
+                          <Eye className="w-4 h-4" aria-hidden="true" /> Preview
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" onClick={goBack}>Back to sections</button>
+                    )}
+                    <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" disabled={!canDownload} onClick={() => startDelivery('digital')}>
+                      <Users className="w-4 h-4" aria-hidden="true" /> Invite stakeholders
+                    </button>
+                    <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" disabled={!canDownload} onClick={() => startDelivery('share')}>
+                      <Share2 className="w-4 h-4" aria-hidden="true" /> Share PDF
+                    </button>
+                    <button
+                      type="button"
+                      className="phx-btn"
+                      data-variant="primary"
+                      data-size="sm"
+                      disabled={!canDownload}
+                      onClick={() => { if (downloadBook()) onOpenChange(false); }}
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" /> Download PDF
+                    </button>
+                  </>
                 ) : (
-                  <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" onClick={goBack}>Back</button>
-                )}
-                {step === 'sections' ? (
-                  <button type="submit" className="phx-btn" data-variant="primary" data-size="sm" disabled={!canDownload}>
-                    {delivery === 'download' ? <Download className="w-4 h-4" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
-                    {delivery === 'download' ? 'Download slate PDF' : delivery === 'share' ? 'Send PDF' : 'Send invitations'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="phx-btn"
-                    data-variant="primary"
-                    data-size="sm"
-                    disabled={step === 'choose' ? delivery === null : step === 'people' ? recipients.length === 0 : false}
-                    onClick={goForward}
-                  >
-                    Continue
-                  </button>
+                  <>
+                    <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" onClick={goBack}>Back</button>
+                    {isLastStep ? (
+                      <button type="submit" className="phx-btn" data-variant="primary" data-size="sm" disabled={!canDownload || (step === 'people' && recipients.length === 0)}>
+                        <Link2 className="w-4 h-4" aria-hidden="true" />
+                        {delivery === 'share' ? 'Send PDF' : 'Send invitations'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="phx-btn"
+                        data-variant="primary"
+                        data-size="sm"
+                        disabled={step === 'people' ? recipients.length === 0 : false}
+                        onClick={goForward}
+                      >
+                        Continue
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>

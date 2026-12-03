@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, FileSpreadsheet, FileText, X } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, FileText, Link2, X } from 'lucide-react';
 import type { ClientLogo } from '../../lib/calibrationBriefPdf';
 import { LogoField, LogoState, getSavedCompanyLogo, setSavedCompanyLogo } from '../roles/DownloadBriefModal';
 
@@ -20,6 +20,9 @@ interface ExportMarketMapModalProps {
   companyCount: number;
   candidateCount: number;
   onExport: (choices: MarketMapExportChoices) => void;
+  /** Copies a private link to the presentation */
+  onShare: () => void;
+  linkCopied?: boolean;
 }
 
 const FORMATS: { id: MarketMapExportFormat; label: string; detail: string; Icon: typeof FileText }[] = [
@@ -34,6 +37,8 @@ export function ExportMarketMapModal({
   companyCount,
   candidateCount,
   onExport,
+  onShare,
+  linkCopied = false,
 }: ExportMarketMapModalProps) {
   const [format, setFormat] = useState<MarketMapExportFormat>('pdf');
   const [name, setName] = useState(defaultName);
@@ -71,9 +76,9 @@ export function ExportMarketMapModal({
           <form onSubmit={submit} className="flex flex-col">
             <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-(--border-light)">
               <div>
-                <Dialog.Title className="m-0! text-xl! font-bold text-(--text-strong)">Export market map</Dialog.Title>
+                <Dialog.Title className="m-0! text-xl! font-bold text-(--text-strong)">Generate market map</Dialog.Title>
                 <Dialog.Description className="text-sm text-(--text-default) m-0! mt-1!">
-                  Exporting {companyCount} {companyCount === 1 ? 'company' : 'companies'} and {candidateCount} {candidateCount === 1 ? 'candidate' : 'candidates'} you selected.
+                  Including {companyCount} {companyCount === 1 ? 'company' : 'companies'} and {candidateCount} {candidateCount === 1 ? 'candidate' : 'candidates'} you selected.
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -157,6 +162,10 @@ export function ExportMarketMapModal({
               <Dialog.Close asChild>
                 <button type="button" className="phx-btn" data-variant="secondary" data-size="sm">Cancel</button>
               </Dialog.Close>
+              <button type="button" className="phx-btn" data-variant="secondary" data-size="sm" disabled={!canExport} onClick={onShare}>
+                {linkCopied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+                {linkCopied ? 'Link copied' : 'Share'}
+              </button>
               <button type="submit" className="phx-btn" data-variant="primary" data-size="sm" disabled={!canExport}>
                 <Download className="w-4 h-4" aria-hidden="true" /> Download {format.toUpperCase()}
               </button>

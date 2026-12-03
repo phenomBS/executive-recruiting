@@ -686,7 +686,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
             </button>
 
             {/* Export Menu Dropdown (Requirement 2) */}
-            <span className="inline-flex" data-tooltip={canExport ? undefined : 'Select companies or candidates to include in the presentation'}>
+            <span className="inline-flex" data-tooltip={canExport ? undefined : 'Select companies or candidates to include in the market map'}>
               <button
                 type="button"
                 disabled={!canExport}
@@ -695,7 +695,7 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
                 data-variant="secondary"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
-                Export / Share
+                Generate market map
               </button>
             </span>
 
@@ -1544,6 +1544,8 @@ export function ProjectMarketMapTab({ project }: ProjectMarketMapTabProps) {
         companyCount={selectedCompanyIds.size}
         candidateCount={selectedExecIds.size}
         onExport={handleExport}
+        onShare={handleCopyShareUrl}
+        linkCopied={linkCopied}
       />
 
       {/* ========================================================================= */}
