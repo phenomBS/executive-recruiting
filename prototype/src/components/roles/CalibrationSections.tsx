@@ -149,7 +149,7 @@ const TONE_SUMMARY: Record<DifficultyTone, string> = {
 const SCALE_TICKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 const SPECTRUM_GRADIENT =
-  'linear-gradient(90deg, var(--color-green-300) 0%, var(--color-green-200) 28%, var(--color-brown-200) 55%, var(--color-yellow-300) 78%, var(--color-red-400) 100%)';
+  'linear-gradient(90deg, var(--color-green-400) 0%, var(--color-green-300) 24%, var(--color-brown-200) 50%, var(--color-yellow-300) 74%, var(--color-red-400) 100%)';
 
 export function DifficultyMeter({
   score,
@@ -168,18 +168,18 @@ export function DifficultyMeter({
 
   return (
     <div
-      className="w-full px-2"
+      className="w-full px-3"
       role="img"
       aria-label={`Hiring difficulty ${score.toFixed(1)} out of 10, ${label}`}
     >
       {/* Floating callout row */}
-      <div className="relative h-7 mb-1">
+      <div className="relative h-10 mb-2">
         {showBaseline && baselinePct !== null && (
           <div
             className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-none"
             style={{ left: `${baselinePct}%` }}
           >
-            <span className="text-xs font-medium text-(--text-subtle) tabular-nums whitespace-nowrap bg-(--bg-neutral-soft) border border-(--border-light) rounded px-1.5 py-0.5">
+            <span className="text-xs font-semibold text-(--text-default) tabular-nums whitespace-nowrap bg-(--bg-neutral-soft) border border-(--border-light) rounded-md px-2 py-1">
               Baseline {baselineScore.toFixed(1)}
             </span>
           </div>
@@ -189,33 +189,25 @@ export function DifficultyMeter({
           className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-none transition-all duration-300 ease-out"
           style={{ left: `${pct}%` }}
         >
-          <span className="text-xs font-bold tabular-nums px-2 py-0.5 rounded-md bg-(--text-strong) text-(--bg-default) shadow-xs whitespace-nowrap">
+          <span className="text-base font-bold tabular-nums px-3 py-1 rounded-lg bg-(--text-strong) text-(--bg-default) shadow-md whitespace-nowrap">
             {score.toFixed(1)}
           </span>
         </div>
       </div>
 
       {/* Main 1–10 precision scale track */}
-      <div className="relative py-1">
-        <div className="relative h-3.5 w-full rounded-full overflow-hidden bg-(--bg-neutral-soft) border border-(--border-light)">
-          {/* Soft full-spectrum reference rail */}
+      <div className="relative py-2">
+        <div className="relative h-6 w-full rounded-lg overflow-hidden shadow-inner">
+          {/* Full-saturation vibrant spectrum across 1–10 */}
           <div
-            className="absolute inset-0 opacity-20"
+            className="absolute inset-0"
             style={{ background: SPECTRUM_GRADIENT }}
           />
-          {/* Filled spectrum up to current score without distorting color positions */}
-          <div
-            className="absolute inset-0 transition-all duration-300 ease-out"
-            style={{
-              background: SPECTRUM_GRADIENT,
-              clipPath: `inset(0 ${(100 - pct).toFixed(2)}% 0 0 round 9999px)`,
-            }}
-          />
-          {/* Hairline unit dividers at 2..9 */}
+          {/* Crisp unit dividers at 2..9 */}
           {SCALE_TICKS.slice(1, -1).map(n => (
             <div
               key={n}
-              className="absolute top-0 bottom-0 w-px bg-(--bg-default) opacity-70 pointer-events-none"
+              className="absolute top-0 bottom-0 w-0.5 bg-(--bg-default) opacity-85 pointer-events-none"
               style={{ left: `${((n - 1) / 9) * 100}%` }}
             />
           ))}
@@ -224,10 +216,11 @@ export function DifficultyMeter({
         {/* Baseline marker pin */}
         {showBaseline && baselinePct !== null && (
           <div
-            className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 pointer-events-none"
+            className="absolute top-1 bottom-1 w-0.5 -translate-x-1/2 pointer-events-none"
             style={{
               left: `${baselinePct}%`,
-              background: 'var(--text-subtle)',
+              background: 'var(--text-strong)',
+              opacity: 0.55,
             }}
             data-tooltip={`Intake baseline: ${baselineScore.toFixed(1)}`}
           />
@@ -239,7 +232,7 @@ export function DifficultyMeter({
           style={{ left: `${pct}%` }}
         >
           <div
-            className="w-4 h-6 rounded-full border-2 shadow-sm"
+            className="w-5 h-9 rounded-lg border-[3px] shadow-md"
             style={{
               background: 'var(--text-strong)',
               borderColor: 'var(--bg-default)',
@@ -248,8 +241,8 @@ export function DifficultyMeter({
         </div>
       </div>
 
-      {/* Individual tick marks and labels for every number 1 through 10 */}
-      <div className="relative h-9 mt-1">
+      {/* Individual tick marks and large bold labels for every number 1 through 10 */}
+      <div className="relative h-12 mt-1.5">
         {SCALE_TICKS.map(n => {
           const left = ((n - 1) / 9) * 100;
           const isNearest = n === nearest;
@@ -261,14 +254,16 @@ export function DifficultyMeter({
             >
               <div
                 className={cn(
-                  'w-px transition-colors',
-                  isNearest ? 'h-3 bg-(--text-strong)' : 'h-2 bg-(--border-light)'
+                  'w-0.5 transition-colors',
+                  isNearest ? 'h-3.5 bg-(--text-strong)' : 'h-2.5 bg-(--text-subtle)'
                 )}
               />
               <span
                 className={cn(
-                  'mt-1 text-xs tabular-nums leading-none',
-                  isNearest ? 'font-bold text-(--text-strong)' : 'font-medium text-(--text-subtle)'
+                  'mt-1.5 tabular-nums leading-none',
+                  isNearest
+                    ? 'text-xl font-bold text-(--text-strong)'
+                    : 'text-base font-semibold text-(--text-default)'
                 )}
               >
                 {n}
@@ -279,7 +274,7 @@ export function DifficultyMeter({
       </div>
 
       {/* Endpoint captions */}
-      <div className="flex items-center justify-between text-xs text-(--text-subtle)">
+      <div className="flex items-center justify-between text-sm font-semibold text-(--text-default) mt-1">
         <span>Easy</span>
         <span>Extreme</span>
       </div>
