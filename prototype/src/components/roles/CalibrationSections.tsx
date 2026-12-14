@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Gauge,
   Calculator,
   Scale,
   Map as MapIcon,
@@ -139,50 +138,123 @@ const eyebrow = 'text-sm font-semibold text-(--text-strong)';
 /* Section 1: Executive Scorecard                                       */
 /* ------------------------------------------------------------------ */
 
-const CX = 130;
-const CY = 124;
-const R = 100;
+const DIFFICULTY_BANDS: {
+  id: DifficultyTone;
+  label: string;
+  range: string;
+  min: number;
+  max: number;
+  span: number;
+  color: string;
+  summary: string;
+}[] = [
+  { id: 'green', label: 'Accessible', range: '1–3', min: 1, max: 3, span: 2, color: 'var(--color-green-300)', summary: 'Healthy supply and aligned requirements.' },
+  { id: 'lime', label: 'Moderate', range: '3–5', min: 3, max: 5, span: 2, color: 'var(--color-green-200)', summary: 'Balanced market with manageable trade-offs.' },
+  { id: 'amber', label: 'Difficult', range: '5–7', min: 5, max: 7, span: 2, color: 'var(--color-brown-200)', summary: 'Tight supply or competition; expect trade-offs.' },
+  { id: 'orange', label: 'Very difficult', range: '7–9', min: 7, max: 9, span: 2, color: 'var(--color-yellow-300)', summary: 'Severe constraints; widen scope or raise budget.' },
+  { id: 'red', label: 'Extreme', range: '9–10', min: 9, max: 10, span: 1, color: 'var(--color-red-400)', summary: 'Unlikely to close without relaxing core criteria.' },
+];
 
-const polar = (value: number, radius = R) => {
-  const angle = Math.PI * (1 - (value - 1) / 9);
-  return { x: CX + radius * Math.cos(angle), y: CY - radius * Math.sin(angle) };
-};
+export function DifficultyMeter({
+  score,
+  baselineScore,
+  label,
+  tone,
+}: {
+  score: number;
+  baselineScore?: number;
+  label: string;
+  tone: DifficultyTone;
+}) {
+  const pct = Math.min(100, Math.max(0, ((score - 1) / 9) * 100));
+  const baselinePct =
+    baselineScore !== undefined ? Math.min(100, Math.max(0, ((baselineScore - 1) / 9) * 100)) : null;
+  const showBaseline = baselineScore !== undefined && Math.abs(baselineScore - score) >= 0.1;
+  const activeBand = DIFFICULTY_BANDS.find(b => b.id === tone) ?? DIFFICULTY_BANDS[2];
 
-export function DifficultyDial({ score, label, tone }: { score: number; label: string; tone: DifficultyTone }) {
-  const SEG = 90;
-  const needle = polar(score, R - 22);
   return (
-    <svg viewBox="0 0 260 176" className="w-full max-w-[340px]" role="img" aria-label={`Hiring difficulty ${score} out of 10, ${label}`}>
-      {Array.from({ length: SEG }).map((_, i) => {
-        const v0 = 1 + (9 * i) / SEG;
-        const v1 = 1 + (9 * (i + 1)) / SEG;
-        const a = polar(v0);
-        const b = polar(v1);
-        return (
-          <path
-            key={i}
-            d={`M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${R} ${R} 0 0 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)}`}
-            fill="none"
-            stroke={dialColor((i + 0.5) / SEG)}
-            strokeWidth={20}
+    <div
+      className="w-full"
+      role="img"
+      aria-label={`Hiring difficulty ${score.toFixed(1)} out of 10, ${label}`}
+    >
+      {/* Segmented 5-band spectrum track */}
+      <div className="relative pt-2 pb-1">
+        <div className="flex gap-1 h-3 w-full">
+          {DIFFICULTY_BANDS.map(band => {
+            const isActive = band.id === tone;
+            return (
+              <div
+                key={band.id}
+                className="h-full rounded-sm transition-opacity duration-200"
+                style={{
+                  flex: band.span,
+                  background: band.color,
+                  opacity: isActive ? 1 : 0.28,
+                }}
+                data-tooltip={`${band.label} (${band.range})`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Intake baseline marker when scenario has changed */}
+        {showBaseline && baselinePct !== null && (
+          <div
+            className="absolute top-1 bottom-0 w-0.5 -translate-x-1/2 pointer-events-none"
+            style={{
+              left: `${baselinePct}%`,
+              background: 'var(--text-subtle)',
+            }}
+            data-tooltip={`Intake baseline: ${baselineScore.toFixed(1)}`}
           />
-        );
-      })}
-      {Array.from({ length: 10 }).map((_, i) => {
-        const o = polar(i + 1, R - 14);
-        const inn = polar(i + 1, R - 19);
-        return <line key={i} x1={o.x} y1={o.y} x2={inn.x} y2={inn.y} stroke="var(--bg-default)" strokeOpacity={0.7} strokeWidth={1} />;
-      })}
-      <line x1={CX} y1={CY} x2={needle.x} y2={needle.y} stroke="var(--color-secondary-500)" strokeWidth={3.5} strokeLinecap="round" style={{ transition: 'all 300ms ease' }} />
-      <circle cx={CX} cy={CY} r={8} fill="var(--color-secondary-500)" />
-      <circle cx={CX} cy={CY} r={3} fill="var(--bg-default)" />
-      <text x={CX - R - 10} y={CY + 18} fontSize="9" fontWeight="600" fill="var(--text-default)" textAnchor="start">1 · Easy</text>
-      <text x={CX + R + 10} y={CY + 18} fontSize="9" fontWeight="600" fill="var(--text-default)" textAnchor="end">10 · Very Difficult</text>
-      <text x={CX} y={CY + 40} fontSize="30" fontWeight="800" fill="var(--text-strong)" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {score.toFixed(1)}
-      </text>
-      <text x={CX + 40} y={CY + 40} fontSize="10" fill="var(--text-default)">/ 10</text>
-    </svg>
+        )}
+
+        {/* Current score indicator */}
+        <div
+          className="absolute top-0.5 -translate-x-1/2 flex flex-col items-center pointer-events-none transition-all duration-300 ease-out"
+          style={{ left: `${pct}%` }}
+        >
+          <div
+            className="w-3.5 h-5 rounded-full border-2 shadow-xs"
+            style={{
+              background: 'var(--text-strong)',
+              borderColor: 'var(--bg-default)',
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Numeric scale ticks */}
+      <div className="flex items-center justify-between text-xs text-(--text-subtle) tabular-nums mt-1.5">
+        <span>1 · Easy</span>
+        <span>5 · Moderate</span>
+        <span>10 · Extreme</span>
+      </div>
+
+      {/* Band legend */}
+      <div className="mt-4 pt-3 border-t border-(--border-light) space-y-1.5">
+        <div className="grid grid-cols-5 gap-1">
+          {DIFFICULTY_BANDS.map(band => {
+            const isActive = band.id === tone;
+            return (
+              <div
+                key={band.id}
+                className={cn(
+                  'rounded-md px-1 py-1 text-center transition-colors',
+                  isActive ? 'bg-(--bg-neutral-soft) font-semibold text-(--text-strong)' : 'text-(--text-subtle)'
+                )}
+              >
+                <div className="text-xs leading-tight tabular-nums">{band.range}</div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-xs text-(--text-default) m-0! leading-relaxed">
+          {activeBand.summary}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -205,34 +277,71 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
   return (
     <SectionShell
       step={1}
-      icon={Gauge}
+      icon={TrendingUp}
       kicker="The Reality Check"
       title="Executive Scorecard"
       subtitle="How hard this search really is, before the intake meeting. The score combines regional supply density, competitor posting intensity and wage pressure."
     >
       <div className="p-6 grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6">
-        {/* Dial */}
-        <div className="rounded-2xl border p-5 flex flex-col items-center text-center" style={{ background: 'var(--bg-default)', borderColor: 'var(--border-light)' }}>
-          <div className={eyebrow}>Hiring Difficulty Dial</div>
-          <DifficultyDial score={result.score} label={result.label} tone={result.tone} />
-          <div className="mt-1 px-3 py-1 rounded-full text-sm font-semibold border text-(--text-strong)" style={{ background: t.soft, borderColor: t.border }} aria-live="polite">
-            {result.label}
+        {/* Hiring Difficulty card */}
+        <div className="rounded-2xl border p-5 flex flex-col justify-between gap-5" style={{ background: 'var(--bg-default)', borderColor: 'var(--border-light)' }}>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className={eyebrow}>Hiring difficulty</div>
+              <span
+                className="phx-tag font-semibold text-(--text-strong)"
+                style={{ background: t.soft, borderColor: t.border }}
+                aria-live="polite"
+              >
+                <span className="w-2 h-2 rounded-full inline-block" style={{ background: t.color }} aria-hidden="true" />
+                {result.label}
+              </span>
+            </div>
+
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline gap-1.5 tabular-nums leading-none">
+                <span className="text-4xl font-bold text-(--text-strong)">{result.score.toFixed(1)}</span>
+                <span className="text-sm font-medium text-(--text-subtle)">/ 10</span>
+              </div>
+              {Math.abs(delta) >= 0.1 && (
+                <span
+                  className="phx-tag tabular-nums font-medium"
+                  style={{
+                    background: delta > 0 ? 'var(--color-green-100)' : 'var(--color-red-50)',
+                    borderColor: delta > 0 ? 'var(--color-green-200)' : 'var(--color-red-100)',
+                    color: delta > 0 ? 'var(--color-green-400)' : 'var(--color-red-500)',
+                  }}
+                >
+                  {delta > 0 ? `-${delta.toFixed(1)} easier` : `+${Math.abs(delta).toFixed(1)} harder`}
+                </span>
+              )}
+            </div>
+
+            <DifficultyMeter
+              score={result.score}
+              baselineScore={baselineResult.score}
+              label={result.label}
+              tone={result.tone}
+            />
+
+            {Math.abs(delta) >= 0.1 && (
+              <p className="text-xs text-(--text-subtle) m-0!">
+                Intake baseline: {baselineResult.score.toFixed(1)} / 10
+              </p>
+            )}
+
+            {result.surcharge && (
+              <div className="phx-feedback text-xs" data-tone="warning">
+                +{result.surcharge.points} pts: {result.surcharge.reason}
+              </div>
+            )}
           </div>
-          {Math.abs(delta) >= 0.1 && (
-            <p className="text-xs text-(--text-default) mt-2">
-              {delta > 0 ? `${delta.toFixed(1)} easier` : `${Math.abs(delta).toFixed(1)} harder`} than the intake baseline of {baselineResult.score.toFixed(1)}
-            </p>
-          )}
-          {result.surcharge && (
-            <p className="text-xs mt-2 rounded-lg bg-(--bg-default) border px-2 py-1.5 text-left" style={{ borderColor: t.border, color: t.color }}>
-              +{result.surcharge.points} pts: {result.surcharge.reason}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+
+          <div className="space-y-2 pt-2 border-t border-(--border-light)">
             <button
               type="button"
               onClick={showPath}
-              className="phx-btn" data-variant="primary-blue" data-size="sm"
+              className="phx-btn w-full justify-center" data-variant="primary-blue" data-size="sm"
             >
               <Wand2 className="w-3.5 h-3.5" /> Show path to a realistic search
             </button>
@@ -240,27 +349,28 @@ export function ExecutiveScorecard({ data, scenario, baseline, competition, resu
               type="button"
               onClick={reset}
               disabled={!changed}
-              className="phx-btn" data-variant="secondary" data-size="sm"
+              className="phx-btn w-full justify-center" data-variant="secondary" data-size="sm"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset to intake baseline
             </button>
+
+            {appliedPath && (
+              <div className="mt-2 w-full text-left rounded-xl bg-(--bg-neutral-soft) border border-(--border-light) p-3" aria-live="polite">
+                {appliedPath.length === 0 ? (
+                  <p className="text-xs text-(--text-default) m-0!">Requirements are already as open as they reasonably get.</p>
+                ) : (
+                  <>
+                    <div className="text-xs font-semibold text-(--text-strong) mb-1.5">Recommended changes applied</div>
+                    <ol className="list-decimal ml-4 space-y-1 text-xs text-(--text-default) m-0">
+                      {appliedPath.map(s => (
+                        <li key={s.id}>{s.label}</li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </div>
+            )}
           </div>
-          {appliedPath && (
-            <div className="mt-3 w-full text-left rounded-xl bg-(--bg-default) border border-(--border-light) p-3" aria-live="polite">
-              {appliedPath.length === 0 ? (
-                <p className="text-xs text-(--text-default)">Requirements are already as open as they reasonably get.</p>
-              ) : (
-                <>
-                  <div className="text-xs font-semibold text-(--text-strong) mb-1.5">Recommended changes applied</div>
-                  <ol className="list-decimal ml-4 space-y-1 text-xs text-(--text-default)">
-                    {appliedPath.map(s => (
-                      <li key={s.id}>{s.label}</li>
-                    ))}
-                  </ol>
-                </>
-              )}
-            </div>
-          )}
         </div>
 
         {/* KPI banner + drivers */}
